@@ -73,7 +73,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Palette className="w-5 h-5 text-emerald-600" />
+              <Palette className="w-5 h-5 gov-icon-application" />
               <h2 className="text-xl font-bold text-slate-900">Certificate Themes & Custom Borders</h2>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -114,7 +114,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
           <div className="gov-section gov-section--application gov-section__body space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-emerald-600" />
+                <Palette className="w-4 h-4 gov-icon-application" />
                 <h3 className="text-sm font-bold text-slate-900">Background & Texture Theme</h3>
               </div>
               <button
@@ -141,7 +141,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                   onClick={() => handleThemeStyleChange(t.id as ThemeStyle)}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     theme.id === t.id
-                      ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20 text-emerald-950 font-bold'
+                      ? 'gov-tile-option is-selected'
                       : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
                   }`}
                 >
@@ -189,7 +189,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5 font-semibold text-slate-700">
                 <label htmlFor="grain-opacity-input">Paper Grain & Watermark Texture Opacity</label>
-                <span className="font-mono text-emerald-700">{Math.round((theme.bgOpacity ?? 1) * 100)}%</span>
+                <span className="font-mono gov-icon-application">{Math.round((theme.bgOpacity ?? 1) * 100)}%</span>
               </div>
               <input
                 id="grain-opacity-input"
@@ -199,7 +199,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                 step="0.05"
                 value={theme.bgOpacity ?? 1}
                 onChange={(e) => onUpdateTheme({ ...theme, bgOpacity: Number(e.target.value) })}
-                className="w-full accent-emerald-600 cursor-pointer"
+                className="w-full cursor-pointer"
               />
             </div>
           </div>
@@ -208,7 +208,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
           <div className="gov-section gov-section--application gov-section__body space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Frame className="w-4 h-4 text-emerald-600" />
+                <Frame className="w-4 h-4 gov-icon-application" />
                 <h3 className="text-sm font-bold text-slate-900">Border Style & Customization</h3>
               </div>
               <button
@@ -238,7 +238,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     }
                     className={`p-3 rounded-lg border text-left text-xs transition-all cursor-pointer ${
                       (border.presetId || 'ap-official') === preset.id
-                        ? 'border-emerald-600 bg-emerald-50 font-bold text-emerald-900 ring-2 ring-emerald-500/20'
+                        ? 'gov-tile-option is-selected'
                         : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
                     }`}
                   >
@@ -265,7 +265,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     step="1"
                     value={border.frameInset ?? 20}
                     onChange={(e) => onUpdateBorder({ ...border, frameInset: Number(e.target.value) })}
-                    className="w-full accent-emerald-600 cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
                 </div>
                 <div>
@@ -281,7 +281,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     step="0.05"
                     value={border.bandOpacity ?? 0.82}
                     onChange={(e) => onUpdateBorder({ ...border, bandOpacity: Number(e.target.value) })}
-                    className="w-full accent-emerald-600 cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
                 </div>
                 <div>
@@ -297,7 +297,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     step="0.05"
                     value={border.cornerOpacity ?? 0.72}
                     onChange={(e) => onUpdateBorder({ ...border, cornerOpacity: Number(e.target.value) })}
-                    className="w-full accent-emerald-600 cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -305,7 +305,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     type="checkbox"
                     checked={border.showCornerOrnaments !== false}
                     onChange={(e) => onUpdateBorder({ ...border, showCornerOrnaments: e.target.checked })}
-                    className="rounded border-slate-300 text-emerald-600"
+                    className="rounded border-slate-300 gov-icon-application"
                   />
                   Show corner seal ornaments
                 </label>
@@ -330,7 +330,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                   onClick={() => handleBorderStyleChange(b.id as BorderStyleType)}
                   className={`p-2.5 rounded-lg border text-center text-xs transition-all cursor-pointer ${
                     border.style === b.id
-                      ? 'border-emerald-600 bg-emerald-50 font-bold text-emerald-900 ring-2 ring-emerald-500/20'
+                      ? 'gov-tile-option is-selected'
                       : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
                   }`}
                 >
@@ -356,7 +356,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     step="1"
                     value={border.width}
                     onChange={(e) => onUpdateBorder({ ...border, width: Number(e.target.value) })}
-                    className="w-full accent-emerald-600 cursor-pointer"
+                    className="w-full cursor-pointer"
                   />
                 </div>
 
@@ -398,7 +398,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                       step="2"
                       value={border.radius}
                       onChange={(e) => onUpdateBorder({ ...border, radius: Number(e.target.value) })}
-                      className="w-full accent-emerald-600 cursor-pointer"
+                      className="w-full cursor-pointer"
                     />
                   </div>
                 )}

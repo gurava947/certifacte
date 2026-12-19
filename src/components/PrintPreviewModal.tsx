@@ -64,7 +64,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               step="0.1" 
               value={zoom} 
               onChange={(e) => setZoom(parseFloat(e.target.value))}
-              className="w-24 sm:w-32 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+              className="w-24 sm:w-32 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer "
             />
             <ZoomIn className="w-4 h-4 text-slate-500" />
             <span className="text-xs font-medium text-slate-600 w-10 text-right">{Math.round(zoom * 100)}%</span>
@@ -110,7 +110,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </button>
           <button 
             onClick={onPrint}
-            className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-1.5 transition-colors"
+            className="gov-btn gov-btn--primary"
           >
             <Printer className="w-3.5 h-3.5" /> Print Now
           </button>

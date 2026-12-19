@@ -577,7 +577,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         )}
         {isInteractive && record.layout?.showCenterAxis && (
           <div
-            className="canvas-center-axis-guide pointer-events-none absolute inset-y-0 left-1/2 w-0 border-l border-dashed border-emerald-500/40 z-[3]"
+            className="canvas-center-axis-guide pointer-events-none absolute inset-y-0 left-1/2 w-0 border-l border-dashed border-[var(--gov-green)]/40 z-[3]"
           />
         )}
         {isInteractive && record.layout?.showSafeArea && (

@@ -385,13 +385,13 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
       {/* Top Main Toolbar */}
       <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs z-20 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-lg">
+          <div className="p-2 gov-soft-success rounded-lg">
             <Sliders className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               Visual Certificate Layout Editor
-              <span className="text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-xs gov-soft-success px-2 py-0.5 rounded-full font-medium">
                 Live Precision Engine
               </span>
             </h2>
@@ -469,7 +469,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
             onClick={() => updateLayoutConfig({ showGrid: !currentLayout.showGrid })}
             className={`p-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
               currentLayout.showGrid
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-700 dark:text-emerald-300'
+                ? 'gov-soft-success'
                 : 'bg-white border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
             }`}
             title="Toggle Canvas Grid Overlay"
@@ -494,8 +494,8 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 px-2 py-1 rounded-lg text-[11px] font-semibold">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="flex items-center gap-1 gov-soft-success px-2 py-1 rounded-lg text-[11px] font-semibold">
+                <CheckCircle className="w-3.5 h-3.5 gov-icon-application" />
                 <span>Page Bounds OK</span>
               </div>
             )}
@@ -514,7 +514,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           {/* Save Button */}
           <button
             onClick={handleSave}
-            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+            className="gov-btn gov-btn--primary text-xs"
           >
             {savedSuccess ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
             <span>{savedSuccess ? 'Saved!' : 'Save Layout'}</span>
@@ -523,7 +523,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
           {/* Export PDF Button */}
           <button
             onClick={() => setExportModalOpen(true)}
-            className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+            className="gov-btn gov-btn--navy text-xs"
             title="Download High-Resolution WYSIWYG PDF"
           >
             <Download className="w-3.5 h-3.5" />
@@ -563,7 +563,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               <select
                 value={selectedElementId}
                 onChange={(e) => setSelectedElementId(e.target.value)}
-                className="flex-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden truncate"
+                className="flex-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden truncate"
               >
                 {Object.entries(groupedElements).map(([categoryKey, elements]) => (
                   <optgroup key={categoryKey} label={categoryLabels[categoryKey] || categoryKey}>
@@ -653,7 +653,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               onClick={() => setActiveTab('all')}
               className={`flex-1 py-2 px-2 text-center border-b-2 transition-colors ${
                 activeTab === 'all'
-                  ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800'
+                  ? 'gov-tab-active bg-white dark:bg-slate-800 border-b-2'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
               }`}
             >
@@ -663,7 +663,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               onClick={() => setActiveTab('position')}
               className={`flex-1 py-2 px-2 text-center border-b-2 transition-colors ${
                 activeTab === 'position'
-                  ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800'
+                  ? 'gov-tab-active bg-white dark:bg-slate-800 border-b-2'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
               }`}
             >
@@ -674,7 +674,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                 onClick={() => setActiveTab('typography')}
                 className={`flex-1 py-2 px-2 text-center border-b-2 transition-colors ${
                   activeTab === 'typography'
-                    ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800'
+                    ? 'gov-tab-active bg-white dark:bg-slate-800 border-b-2'
                     : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
                 }`}
               >
@@ -685,7 +685,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               onClick={() => setActiveTab('canvas')}
               className={`flex-1 py-2 px-2 text-center border-b-2 transition-colors ${
                 activeTab === 'canvas'
-                  ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800'
+                  ? 'gov-tab-active bg-white dark:bg-slate-800 border-b-2'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
               }`}
             >
@@ -739,7 +739,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         x: parseFloat(e.target.value) || 0
                       })
                     }
-                    className="w-full accent-emerald-600 cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg"
+                    className="w-full  cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg"
                   />
                   <div className="flex items-center justify-between gap-1 pt-1">
                     <button
@@ -819,7 +819,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         y: parseFloat(e.target.value) || 0
                       })
                     }
-                    className="w-full accent-emerald-600 cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg"
+                    className="w-full  cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg"
                   />
                   <div className="flex items-center justify-between gap-1 pt-1">
                     <button
@@ -889,7 +889,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                     </button>
                     <button
                       onClick={() => alignElement('center-h')}
-                      className="p-1.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 flex flex-col items-center"
+                      className="p-1.5 gov-soft-success rounded text-[10px] font-bold hover:brightness-95 flex flex-col items-center"
                       title="Center Horizontally (X=0)"
                     >
                       <AlignCenter className="w-3.5 h-3.5" />
@@ -945,7 +945,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       }
                       className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 border transition-colors ${
                         selectedElementLayout.lockAspectRatio
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          ? 'gov-soft-success'
                           : 'bg-white dark:bg-slate-800 text-slate-600 border-slate-300'
                       }`}
                     >
@@ -1009,7 +1009,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                   <div>
                     <div className="flex justify-between text-xs mb-1">
                       <span className="text-slate-600 dark:text-slate-300">Overall Scale</span>
-                      <span className="font-mono font-bold text-emerald-600">
+                      <span className="font-mono font-bold gov-icon-application">
                         {Math.round((selectedElementLayout.scale || 1) * 100)}%
                       </span>
                     </div>
@@ -1024,7 +1024,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                           scale: parseFloat(e.target.value) || 1
                         })
                       }
-                      className="w-full accent-emerald-600"
+                      className="w-full "
                     />
                   </div>
 
@@ -1045,7 +1045,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                             scaleX: parseFloat(e.target.value) || 1
                           })
                         }
-                        className="w-full accent-emerald-600"
+                        className="w-full "
                       />
                     </div>
 
@@ -1064,7 +1064,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                             scaleY: parseFloat(e.target.value) || 1
                           })
                         }
-                        className="w-full accent-emerald-600"
+                        className="w-full "
                       />
                     </div>
                   </div>
@@ -1089,7 +1089,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                             rotation: parseInt(e.target.value, 10) || 0
                           })
                         }
-                        className="flex-1 accent-emerald-600"
+                        className="flex-1 "
                       />
                       <input
                         type="number"
@@ -1111,7 +1111,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                           onClick={() => updateElementLayout(selectedElementId, { rotation: deg })}
                           className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
                             (selectedElementLayout.rotation || 0) === deg
-                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              ? 'bg-[var(--gov-green)] text-white border-[var(--gov-green)]'
                               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -1141,7 +1141,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                             opacity: parseFloat(e.target.value)
                           })
                         }
-                        className="w-full accent-emerald-600"
+                        className="w-full "
                       />
                     </div>
                   )}
@@ -1168,7 +1168,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                     onChange={(e) =>
                       updateElementLayout(selectedElementId, { fontFamily: e.target.value })
                     }
-                    className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                    className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 font-medium focus:outline-hidden"
                   >
                     <optgroup label="🌟 Curated Regional & Official Fonts">
                       {CURATED_FONTS.map((font) => (
@@ -1197,7 +1197,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                             fontSize: parseInt(e.target.value, 10) || 14
                           })
                         }
-                        className="flex-1 accent-emerald-600"
+                        className="flex-1 "
                       />
                       <input
                         type="number"
@@ -1246,7 +1246,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { fontStyle: 'normal' })}
                         className={`flex-1 py-1 text-xs font-semibold ${
                           (selectedElementLayout.fontStyle || 'normal') === 'normal'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                         }`}
                       >
@@ -1256,7 +1256,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { fontStyle: 'italic' })}
                         className={`flex-1 py-1 text-xs font-semibold italic ${
                           selectedElementLayout.fontStyle === 'italic'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                         }`}
                       >
@@ -1274,7 +1274,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { textAlign: 'left' })}
                         className={`flex-1 py-1 flex items-center justify-center ${
                           (selectedElementLayout.textAlign || selectedDef.defaultValues.textAlign) === 'left'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200'
                         }`}
                         title="Align Left"
@@ -1285,7 +1285,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { textAlign: 'center' })}
                         className={`flex-1 py-1 flex items-center justify-center ${
                           (selectedElementLayout.textAlign || selectedDef.defaultValues.textAlign) === 'center'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200'
                         }`}
                         title="Align Center"
@@ -1296,7 +1296,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { textAlign: 'right' })}
                         className={`flex-1 py-1 flex items-center justify-center ${
                           (selectedElementLayout.textAlign || selectedDef.defaultValues.textAlign) === 'right'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200'
                         }`}
                         title="Align Right"
@@ -1307,7 +1307,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         onClick={() => updateElementLayout(selectedElementId, { textAlign: 'justify' })}
                         className={`flex-1 py-1 flex items-center justify-center ${
                           (selectedElementLayout.textAlign || selectedDef.defaultValues.textAlign) === 'justify'
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[var(--gov-green)] text-white'
                             : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-200'
                         }`}
                         title="Justify"
@@ -1334,7 +1334,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                           letterSpacing: parseInt(e.target.value, 10) || 0
                         })
                       }
-                      className="w-full accent-emerald-600"
+                      className="w-full "
                     />
                   </div>
 
@@ -1353,7 +1353,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                           lineHeight: parseFloat(e.target.value) || 1.6
                         })
                       }
-                      className="w-full accent-emerald-600"
+                      className="w-full "
                     />
                   </div>
                 </div>
@@ -1504,7 +1504,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       type="checkbox"
                       checked={!!currentLayout.showGrid}
                       onChange={(e) => updateLayoutConfig({ showGrid: e.target.checked })}
-                      className="accent-emerald-600 rounded"
+                      className=" rounded"
                     />
                   </label>
 
@@ -1529,7 +1529,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       type="checkbox"
                       checked={!!currentLayout.snapToGrid}
                       onChange={(e) => updateLayoutConfig({ snapToGrid: e.target.checked })}
-                      className="accent-emerald-600 rounded"
+                      className=" rounded"
                     />
                   </label>
 
@@ -1539,7 +1539,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       type="checkbox"
                       checked={!!currentLayout.showCenterAxis}
                       onChange={(e) => updateLayoutConfig({ showCenterAxis: e.target.checked })}
-                      className="accent-emerald-600 rounded"
+                      className=" rounded"
                     />
                   </label>
 
@@ -1549,7 +1549,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       type="checkbox"
                       checked={!!currentLayout.showSafeArea}
                       onChange={(e) => updateLayoutConfig({ showSafeArea: e.target.checked })}
-                      className="accent-emerald-600 rounded"
+                      className=" rounded"
                     />
                   </label>
                 </div>

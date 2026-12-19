@@ -525,7 +525,7 @@ export default function App() {
           <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 space-y-5">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-emerald-600" />
+                <Clock className="w-4 h-4 gov-icon-application" />
                 <h2 className="text-base font-bold text-slate-800">
                   Last Generated / Saved Certificate
                 </h2>
@@ -564,7 +564,7 @@ export default function App() {
                       setCurrentRecord(lastOutputRecord);
                       setShowExportPDFModal(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg transition-colors cursor-pointer"
+                    className="gov-btn gov-btn--secondary cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download PDF</span>
@@ -582,7 +582,7 @@ export default function App() {
                         addToast('Print failed. Allow popups or use Download PDF.', 'error');
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow transition-colors cursor-pointer"
+                    className="gov-btn gov-btn--primary cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Print</span>
@@ -609,7 +609,7 @@ export default function App() {
                     handleClearForm();
                     setCurrentView('new');
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow cursor-pointer"
+                  className="gov-btn gov-btn--primary cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
                   Create Certificate

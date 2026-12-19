@@ -360,6 +360,60 @@ body {
   font-weight: 700;
 }
 
+.gov-icon-application { color: var(--accent-application); }
+.gov-soft-success {
+  background: #f4faf4;
+  border: 1px solid rgba(19, 136, 8, 0.35);
+  color: #0d4d0a;
+}
+.gov-badge-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.125rem 0.5rem;
+  border-radius: 6px;
+  background: #f4faf4;
+  border: 1px solid rgba(19, 136, 8, 0.35);
+  color: #0d4d0a;
+}
+.gov-status-published {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: #f4faf4;
+  color: #0d4d0a;
+  border: 1px solid rgba(19, 136, 8, 0.35);
+}
+.gov-tile-option.is-selected,
+.management-ui .gov-tile-option.is-selected {
+  border-color: var(--accent-application) !important;
+  background: #f4faf4 !important;
+  color: #0a3310 !important;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(19, 136, 8, 0.2);
+}
+.gov-tab-active {
+  border-color: var(--accent-application) !important;
+  color: var(--accent-application) !important;
+}
+.gov-progress-bar {
+  height: 100%;
+  background: var(--gov-green);
+  transition: width 0.2s ease;
+}
+.management-ui input[type='range'],
+.gov-portal input[type='range'] {
+  accent-color: var(--gov-green);
+}
+.management-ui input[type='checkbox'],
+.gov-portal input[type='checkbox'] {
+  accent-color: var(--gov-green);
+}
+
 /* Desktop nav: hamburger only below xl (1280px) — avoids large-tablet glitch */
 @media (min-width: 1280px) {
   .gov-nav-desktop { display: flex !important; }

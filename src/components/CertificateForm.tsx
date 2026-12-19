@@ -427,7 +427,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                   isEditing
                     ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                    : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'gov-soft-success'
                 }`}
               >
                 {isEditing ? 'Editing Existing Record' : 'New Certificate Form'}
@@ -436,10 +436,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               {/* Small Status Indicator: Last saved: [HH:MM:SS] */}
               <div
                 id="last-saved-status-indicator"
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 shadow-2xs transition-all"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold gov-soft-success shadow-2xs transition-all"
                 title="Dynamic timestamp of last successful auto-save to IndexedDB"
               >
-                <Clock className="w-3 h-3 text-emerald-600" />
+                <Clock className="w-3 h-3 gov-icon-application" />
                 <span>
                   {lastAutoSaveTime ? `Last saved: ${lastAutoSaveTime}` : 'Last saved: --:--:--'}
                 </span>
@@ -452,7 +452,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   autoSaveStatus === 'saving'
                     ? 'bg-sky-50 text-sky-800 border-sky-300 animate-pulse'
                     : autoSaveStatus === 'saved'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    ? 'gov-soft-success'
                     : autoSaveStatus === 'error'
                     ? 'bg-rose-50 text-rose-800 border-rose-300'
                     : isDirty
@@ -468,7 +468,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   </>
                 ) : autoSaveStatus === 'saved' ? (
                   <>
-                    <Check className="w-3 h-3 text-emerald-600" />
+                    <Check className="w-3 h-3 gov-icon-application" />
                     <span>Auto-save synced</span>
                   </>
                 ) : autoSaveStatus === 'error' ? (
@@ -483,7 +483,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                    <ShieldCheck className="w-3 h-3 gov-icon-application" />
                     <span>Auto-save active (30s)</span>
                   </>
                 )}
@@ -531,7 +531,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         {/* SECTION 1: Government & Certificate Headings */}
         <div className="gov-section gov-section--demo">
           <div className="gov-section__head">
-            <Building2 className="w-5 h-5 text-emerald-700" />
+            <Building2 className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">1. Demo Header & Project Headings</h3>
               <p className="text-xs text-slate-500">Configure fictional header text and Telugu headings for this prototype</p>
@@ -738,7 +738,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         {/* SECTION 2: Application Details & Barcode */}
         <div className="gov-section gov-section--application">
           <div className="gov-section__head">
-            <FileText className="w-5 h-5 text-emerald-700" />
+            <FileText className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">2. Application Tracking & Barcode Data</h3>
               <p className="text-xs text-slate-500">Application identifier, timestamps, and scannable barcode details</p>
@@ -802,7 +802,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
             </div>
 
             <div className="gov-inset-card sm:col-span-2 !border-l-[var(--accent-application)] !bg-[#f4faf4]">
-              <p className="text-xs text-emerald-900 font-semibold">
+              <p className="text-xs font-semibold" style={{ color: 'var(--accent-application)' }}>
                 Barcode is generated automatically from the barcode number above and updates in the preview.
               </p>
               <label className="mt-2 flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
@@ -810,7 +810,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   type="checkbox"
                   checked={!!formData.userApllicationData.useManualBarcodeImage}
                   onChange={(e) => handleApplicationDataChange('useManualBarcodeImage', e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600"
+                  className="rounded border-slate-300"
                 />
                 Use custom barcode image instead (optional)
               </label>
@@ -851,7 +851,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         {/* SECTION 3: Certificate Subject (Applicant Details) */}
         <div className="gov-section gov-section--applicant">
           <div className="gov-section__head">
-            <User className="w-5 h-5 text-emerald-700" />
+            <User className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">3. Certificate Subject (Applicant Details)</h3>
               <p className="text-xs text-slate-500">Applicant demographics and verification purpose statement</p>
@@ -962,7 +962,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         {/* SECTION 4: Approver Comments Details */}
         <div className="gov-section gov-section--approver">
           <div className="gov-section__head">
-            <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+            <CheckCircle2 className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">4. Police Station Approver Comments</h3>
               <p className="text-xs text-slate-500">Legal verification endorsement and station jurisdiction records</p>
@@ -1100,7 +1100,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         {/* SECTION 5: Dynamic Police Signature & Endorsement */}
         <div className="gov-section gov-section--signature">
           <div className="gov-section__head">
-            <PenTool className="w-5 h-5 text-emerald-700" />
+            <PenTool className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">5. Dynamic Police Officer Signature</h3>
               <p className="text-xs text-slate-500">Configures the endorsement signature image, officer name, and designation</p>

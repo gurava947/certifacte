@@ -47,7 +47,7 @@ export const PrintSettingsView: React.FC<PrintSettingsProps> = ({
           {/* Header */}
           <div className="gov-section gov-section--application p-5">
             <div className="flex items-center gap-2 mb-1">
-              <Sliders className="w-5 h-5 text-emerald-600" />
+              <Sliders className="w-5 h-5 gov-icon-application" />
               <h2 className="text-lg font-bold text-slate-900">Print Calibration Settings</h2>
             </div>
             <p className="text-xs text-slate-500">
@@ -86,7 +86,7 @@ export const PrintSettingsView: React.FC<PrintSettingsProps> = ({
                   step="1"
                   value={settings.x}
                   onChange={(e) => updateX(Number(e.target.value))}
-                  className="flex-1 accent-emerald-600 cursor-pointer"
+                  className="flex-1 cursor-pointer"
                 />
                 <button
                   type="button"
@@ -134,7 +134,7 @@ export const PrintSettingsView: React.FC<PrintSettingsProps> = ({
                   step="1"
                   value={settings.y}
                   onChange={(e) => updateY(Number(e.target.value))}
-                  className="flex-1 accent-emerald-600 cursor-pointer"
+                  className="flex-1 cursor-pointer"
                 />
                 <button
                   type="button"
@@ -182,7 +182,7 @@ export const PrintSettingsView: React.FC<PrintSettingsProps> = ({
                   step="1"
                   value={settings.scale}
                   onChange={(e) => updateScale(Number(e.target.value))}
-                  className="flex-1 accent-emerald-600 cursor-pointer"
+                  className="flex-1 cursor-pointer"
                 />
                 <button
                   type="button"
@@ -222,12 +222,12 @@ export const PrintSettingsView: React.FC<PrintSettingsProps> = ({
                 >
                   {savedIndicator ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 gov-icon-application" />
                       <span>Saved!</span>
                     </>
                   ) : (
                     <>
-                      <Save className="w-3.5 h-3.5 text-emerald-600" />
+                      <Save className="w-3.5 h-3.5 gov-icon-application" />
                       <span>Save Settings</span>
                     </>
                   )}

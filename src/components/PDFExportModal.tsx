@@ -124,7 +124,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 rounded-xl">
+            <div className="p-2 gov-soft-success rounded-xl">
               <FileCheck className="w-5 h-5" />
             </div>
             <div>
@@ -153,14 +153,14 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
           <div className={`p-4 rounded-xl border ${
             validation.hasWarnings
               ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
-              : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+              : 'gov-soft-success'
           }`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
                 {validation.hasWarnings ? (
                   <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 ) : (
-                  <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 gov-icon-application shrink-0 mt-0.5" />
                 )}
                 <div>
                   <h4 className="text-sm font-bold">
@@ -213,7 +213,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Fonts Status</span>
-              <span className="font-bold text-emerald-600">Loaded & Ready</span>
+              <span className="font-bold gov-icon-application">Loaded & Ready</span>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Coordinate System</span>
@@ -234,21 +234,19 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
                   <div
                     key={opt.scale}
                     onClick={() => !isExporting && setExportScale(opt.scale)}
-                    className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? 'border-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    className={`gov-select-card p-3 cursor-pointer flex items-center justify-between gap-3 ${
+                      isSelected ? 'is-selected' : ''
                     } ${isExporting ? 'opacity-50 pointer-events-none' : ''}`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'}`}>
+                      <div className={`p-2 rounded-lg ${isSelected ? 'bg-[var(--gov-green)] text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'}`}>
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold">{opt.label}</span>
                           {opt.recommended && (
-                            <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-200 font-bold px-1.5 py-0.2 rounded">
+                            <span className="text-[10px] gov-soft-success font-bold px-1.5 py-0.2 rounded">
                               Recommended
                             </span>
                           )}
@@ -260,7 +258,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
                     </div>
 
                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      isSelected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 dark:border-slate-600'
+                      isSelected ? 'border-[var(--gov-green)] bg-[var(--gov-green)] text-white' : 'border-slate-300 dark:border-slate-600'
                     }`}>
                       {isSelected && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                     </div>
@@ -279,7 +277,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
               </div>
               <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-emerald-600 transition-all duration-200"
+                  className="gov-progress-bar"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>

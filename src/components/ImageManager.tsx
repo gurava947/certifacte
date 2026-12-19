@@ -116,7 +116,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-5 h-5 text-emerald-600" />
+              <ImageIcon className="w-5 h-5 gov-icon-application" />
               <h2 className="text-xl font-bold text-slate-900">Dynamic Certificate Image Manager</h2>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -138,7 +138,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
               type="button"
               id="save-cert-images-btn"
               onClick={() => onSaveRecord(currentRecord)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow transition-colors cursor-pointer"
+              className="gov-btn gov-btn--primary cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Save Changes</span>
@@ -252,7 +252,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
               </div>
 
               <div className="bg-slate-50 px-5 py-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                <span className="truncate max-w-[280px]">Key: <code className="font-mono text-emerald-700">{item.key}</code></span>
+                <span className="truncate max-w-[280px]">Key: <code className="font-mono gov-icon-application">{item.key}</code></span>
                 {isModified ? (
                   <button
                     onClick={() => handleResetSingle(item.key)}
