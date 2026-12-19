@@ -1,0 +1,6 @@
+{
+  "name": "Certificate Management System",
+  "description": "Comprehensive Certificate Management & Layout Editor with IndexedDB persistence, live WYSIWYG preview, coordinate positioning, boundary validation, and 300 DPI PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,124 @@
+import { CertificateRecord } from '../types';
+import { requireSupabase } from './supabase';
+
+export type RemoteCertificateStatus = 'active' | 'revoked' | 'expired';
+
+export interface RemoteCertificate {
+  id: string;
+  verification_token: string;
+  certificate_number: string;
+  status: RemoteCertificateStatus;
+  title: string;
+  issued_at: string | null;
+  expires_at: string | null;
+  payload: CertificateRecord;
+}
+
+export interface PublicVerificationResult {
+  certificate_number: string;
+  status: RemoteCertificateStatus | string;
+  title: string;
+  issued_at: string | null;
+  expires_at: string | null;
+  signature?: string | null;
+  payload?: Record<string, unknown>;
+}
+
+const LOCAL_VERIFICATION_PREFIX = 'certificate-demo-verification:';
+
+function encodeDemoPayload(value: PublicVerificationResult) {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  let binary = '';
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function decodeDemoPayload(token: string): PublicVerificationResult | null {
+  if (!token.startsWith('demo-')) return null;
+  try {
+    const encoded = token.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+    const padded = encoded + '='.repeat((4 - (encoded.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes)) as PublicVerificationResult;
+  } catch {
+    return null;
+  }
+}
+
+function certificateNumber(record: CertificateRecord) {
+  return record.defaultData?.serialNumber || record.userApllicationData?.applicationNoBarCode || record.id;
+}
+
+function publicPayload(record: CertificateRecord): Record<string, unknown> {
+  return {
+    certificateNumber: certificateNumber(record),
+    title: record.defaultData?.certifacteHeading || 'Certificate',
+    issuedAt: record.createdAt,
+    expiresAt: null,
+    status: record.status === 'Revoked' ? 'revoked' : record.status === 'Expired' ? 'expired' : 'active'
+  };
+}
+
+export function verificationUrl(token: string) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('verify', token);
+  return url.toString();
+}
+
+export function publishLocalCertificate(record: CertificateRecord): { id: string; token: string; url: string } {
+  const result: PublicVerificationResult = {
+    certificate_number: certificateNumber(record),
+    status: publicPayload(record).status as string,
+    title: String(publicPayload(record).title),
+    issued_at: record.createdAt || null,
+    expires_at: null,
+    payload: publicPayload(record)
+  };
+  // The demo token contains only the filtered public payload, making a copied
+  // QR link portable without pretending to be a signed production credential.
+  const token = `demo-${encodeDemoPayload(result)}`;
+  localStorage.setItem(`${LOCAL_VERIFICATION_PREFIX}${token}`, JSON.stringify(result));
+  return { id: record.id, token, url: verificationUrl(token) };
+}
+
+export function verifyLocalCertificate(token: string): PublicVerificationResult | null {
+  const portableResult = decodeDemoPayload(token.trim());
+  if (portableResult) return portableResult;
+  try {
+    const raw = localStorage.getItem(`${LOCAL_VERIFICATION_PREFIX}${token.trim()}`);
+    return raw ? JSON.parse(raw) as PublicVerificationResult : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function publishCertificate(record: CertificateRecord): Promise<{ id: string; token: string; url: string }> {
+  const client = requireSupabase();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in is required before publishing a certificate.');
+
+  const { data, error } = await client.functions.invoke('publish-certificate', { body: { record } });
+  if (error) throw error;
+  if (!data) throw new Error('The certificate was not published.');
+  if (!data?.id || !data?.verification_token) throw new Error('The publish function returned an incomplete result.');
+  return { id: data.id, token: data.verification_token, url: verificationUrl(data.verification_token) };
+}
+
+export async function verifyCertificate(token: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('verify_certificate', { token });
+  if (error) throw error;
+  return (data?.[0] || null) as PublicVerificationResult | null;
+}
+
+export async function revokeCertificate(id: string) {
+  const client = requireSupabase();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in is required.');
+  const { error } = await client.from('certificates').update({ status: 'revoked' }).eq('id', id).eq('owner_id', auth.user.id);
+  if (error) throw error;
+  await client.from('audit_logs').insert({ actor_id: auth.user.id, certificate_id: id, action: 'revoked' });
+}
