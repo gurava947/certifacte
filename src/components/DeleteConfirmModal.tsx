@@ -21,65 +21,38 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   const applicantName = record.approvalCommentSubject?.name || record.approvalCommnet?.approvalCommnetName || 'Applicant';
 
   return (
-    <div className="management-ui fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+    <div className="management-ui fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+      <div className="gov-section gov-section--signature max-w-md w-full overflow-hidden">
+        <div className="gov-section__body space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <AlertTriangle className="w-8 h-8 text-[var(--accent-signature)] shrink-0" />
+            <button type="button" onClick={onCancel} className="gov-btn gov-btn--secondary !p-2" aria-label="Close modal">
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button
-            onClick={onCancel}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-md"
-            aria-label="Close modal"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-bold text-slate-900">Delete Certificate Record?</h3>
-          <p className="text-sm text-slate-600 mt-1">
-            Are you sure you want to permanently delete the police verification certificate for:
-          </p>
-          <div className="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1">
-            <div className="flex justify-between">
-              <span className="text-slate-500 font-medium">Applicant:</span>
-              <span className="text-slate-900 font-bold">{applicantName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500 font-medium">Application No:</span>
-              <span className="font-mono text-slate-800 font-bold">{appNo}</span>
-            </div>
-            {record.approvalCommentSubject?.district && (
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-medium">District:</span>
-                <span className="text-slate-700">{record.approvalCommentSubject.district}</span>
+          <div>
+            <h3 className="text-lg font-bold text-[var(--gov-navy-dark)]">Delete Certificate Record?</h3>
+            <p className="text-sm text-[var(--gov-muted)] mt-1">Permanently delete this record from local storage:</p>
+            <div className="mt-3 gov-inset-card !border-l-[var(--accent-meta)] text-xs space-y-1">
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--gov-muted)] font-medium">Applicant:</span>
+                <span className="font-bold">{applicantName}</span>
               </div>
-            )}
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--gov-muted)] font-medium">Application No:</span>
+                <span className="font-mono font-bold">{appNo}</span>
+              </div>
+            </div>
+            <p className="text-xs text-red-700 font-medium mt-2">This action cannot be undone.</p>
           </div>
-          <p className="text-xs text-rose-600 font-medium mt-2">
-            This action cannot be undone and will remove the record from IndexedDB.
-          </p>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            id="cancel-delete-btn"
-            onClick={onCancel}
-            className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            id="confirm-delete-btn"
-            onClick={onConfirm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow transition-colors cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Delete</span>
-          </button>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button type="button" id="cancel-delete-btn" onClick={onCancel} className="gov-btn gov-btn--secondary">
+              Cancel
+            </button>
+            <button type="button" id="confirm-delete-btn" onClick={onConfirm} className="gov-btn gov-btn--primary !bg-red-700 !border-red-800">
+              <Trash2 className="w-4 h-4" /> Delete
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -110,7 +110,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
   };
 
   return (
-    <div className="management-ui max-w-5xl mx-auto py-6 px-4 sm:px-6 space-y-6">
+    <div className="management-ui gov-page-shell max-w-5xl space-y-6">
       {/* Header Card */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -220,7 +220,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                         value={images[item.key] || ''}
                         onChange={(e) => handleImageChange(item.key, e.target.value)}
                         placeholder={item.fallback}
-                        className="w-full pl-8 pr-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-slate-700 bg-slate-50/50 focus:bg-white"
+                        className="gov-input w-full pl-8 pr-3 py-1.5 text-xs font-mono"
                       />
                     </div>
 

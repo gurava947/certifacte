@@ -67,9 +67,9 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
   };
 
   return (
-    <div className="management-ui max-w-6xl mx-auto py-6 px-4 sm:px-6 space-y-6">
+    <div className="management-ui gov-page-shell space-y-6">
       {/* Top Header Card */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+      <div className="gov-section gov-section--approver p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                 handleResetTheme();
                 handleResetBorder();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+              className="gov-btn gov-btn--secondary"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Defaults</span>
@@ -98,7 +98,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
               type="button"
               id="save-theming-btn"
               onClick={() => onSaveRecord(currentRecord)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow transition-colors cursor-pointer"
+              className="gov-btn gov-btn--primary"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Save Theme to Certificate</span>
@@ -111,7 +111,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
         {/* Left Column: Theme & Border Controls */}
         <div className="lg:col-span-6 space-y-6">
           {/* 1. Theme Selection Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div className="gov-section gov-section--application gov-section__body space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Palette className="w-4 h-4 text-emerald-600" />
@@ -161,7 +161,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                     value={theme.customBgUrl || ''}
                     onChange={(e) => onUpdateTheme({ ...theme, customBgUrl: e.target.value })}
                     placeholder="https://example.com/background.jpg or data URL"
-                    className="flex-1 px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="gov-input flex-1 text-xs font-mono"
                   />
                   <input
                     type="file"
@@ -205,7 +205,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
           </div>
 
           {/* 2. Custom Border Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div className="gov-section gov-section--application gov-section__body space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Frame className="w-4 h-4 text-emerald-600" />
@@ -378,7 +378,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                       value={border.color}
                       onChange={(e) => onUpdateBorder({ ...border, color: e.target.value })}
                       placeholder="#3197be or rgba(...)"
-                      className="flex-1 px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="gov-input flex-1 text-xs font-mono"
                     />
                   </div>
                 </div>

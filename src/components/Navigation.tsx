@@ -64,19 +64,19 @@ export const Navigation: React.FC<NavigationProps> = ({
             <button type="button" onClick={onExportPDF} disabled={!hasRecord} className="gov-btn gov-btn--ghost-light hidden sm:inline-flex" title="PDF">
               <Download className="w-4 h-4" />
             </button>
-            <button type="button" onClick={() => handleNavClick('profile')} className="gov-btn gov-btn--ghost-light hidden lg:inline-flex">
+            <button type="button" onClick={() => handleNavClick('profile')} className="gov-btn gov-btn--ghost-light hidden xl:inline-flex">
               <User className="w-4 h-4" />
               <span className="max-w-[100px] truncate">{user?.name || 'Profile'}</span>
             </button>
-            <button type="button" onClick={onLogout} className="gov-btn gov-btn--secondary !text-[var(--gov-navy-dark)] hidden lg:inline-flex">
+            <button type="button" onClick={onLogout} className="gov-btn gov-btn--secondary !text-[var(--gov-navy-dark)] hidden xl:inline-flex">
               <LogOut className="w-4 h-4" /> Logout
             </button>
-            <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="gov-btn gov-btn--ghost-light lg:hidden" aria-label="Menu">
+            <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="gov-nav-mobile-toggle gov-btn gov-btn--ghost-light xl:hidden" aria-label="Menu">
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-        <nav className="hidden lg:flex flex-wrap gap-1 pb-2.5 border-t border-white/10 pt-2">
+        <nav className="gov-nav-desktop hidden xl:flex flex-wrap gap-1 pb-2.5 border-t border-white/10 pt-2">
           {navItems.map((item) => (
             <button key={item.id} type="button" onClick={() => handleNavClick(item.id)} className={`gov-nav-link ${currentView === item.id ? 'is-active' : ''}`}>
               {item.icon}
@@ -89,7 +89,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         </nav>
       </div>
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/15 bg-[var(--gov-navy-dark)] px-4 py-3 space-y-1">
+        <div className="gov-nav-mobile-drawer xl:hidden border-t border-white/15 bg-[var(--gov-navy-dark)] px-4 py-3 space-y-1">
           {navItems.map((item) => (
             <button key={item.id} type="button" onClick={() => handleNavClick(item.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-[var(--gov-radius)] ${currentView === item.id ? 'bg-white/15 text-white' : 'text-white/85 hover:bg-white/10'}`}>
               {item.icon}

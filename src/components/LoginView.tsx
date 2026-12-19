@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { UserProfile } from '../types';
 import { defaultUser } from '../utils/defaultData';
-import { ShieldCheck, Lock, ArrowRight, Mail, KeyRound } from 'lucide-react';
+import { ShieldCheck, Lock, ArrowRight, KeyRound, Landmark } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface LoginViewProps {
@@ -42,15 +42,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     }
   };
 
-  const handleGoogleLogin = () => run(async () => {
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-      if (error) throw error;
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    onLogin(localUser(defaultUser.email, defaultUser.name, 'google'));
-  });
+  const handleGoogleLogin = () =>
+    run(async () => {
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+        if (error) throw error;
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      onLogin(localUser(defaultUser.email, defaultUser.name, 'google'));
+    });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -73,7 +74,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
           const { error } = await supabase.auth.signInWithOtp({ email: normalizedEmail, options: { emailRedirectTo: window.location.origin } });
           if (error) throw error;
         }
-        setMessage({ text: isSupabaseConfigured ? 'Check your email for the secure, one-time sign-in link.' : 'Magic-link demo sent. Use Demo access to continue locally.' });
+        setMessage({
+          text: isSupabaseConfigured ? 'Check your email for the secure sign-in link.' : 'Magic-link demo sent. Use local demo mode to continue.'
+        });
       });
     }
 
@@ -84,12 +87,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
     void run(async () => {
       if (isSupabaseConfigured && supabase) {
-        const result = mode === 'register'
-          ? await supabase.auth.signUp({ email: normalizedEmail, password, options: { data: { full_name: name.trim() || normalizedEmail.split('@')[0] } } })
-          : await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+        const result =
+          mode === 'register'
+            ? await supabase.auth.signUp({ email: normalizedEmail, password, options: { data: { full_name: name.trim() || normalizedEmail.split('@')[0] } } })
+            : await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
         if (result.error) throw result.error;
         if (mode === 'register' && !result.data.session) {
-          setMessage({ text: 'Registration successful. Check your email to verify the account before signing in.' });
+          setMessage({ text: 'Registration successful. Check your email to verify before signing in.' });
         }
         return;
       }
@@ -97,52 +101,67 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     });
   };
 
-  const title = mode === 'register' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : mode === 'magic' ? 'Sign in with a magic link' : 'Sign in to Certificate Portal';
+  const title =
+    mode === 'register' ? 'Create your account' : mode === 'reset' ? 'Reset password' : mode === 'magic' ? 'Magic link sign in' : 'Sign in';
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="w-full max-w-md relative z-10">
-        <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl shadow-2xl backdrop-blur-xl p-6 sm:p-8 text-center space-y-6">
-          <div className="space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 p-0.5 mx-auto shadow-lg shadow-emerald-900/30 flex items-center justify-center">
-              <div className="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center"><ShieldCheck className="w-8 h-8 text-emerald-400" /></div>
-            </div>
-            <div>
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400 uppercase tracking-wider">Independent Demo Project</div>
-              <h1 className="text-xl font-bold text-white mt-1">{title}</h1>
-              <p className="text-xs text-slate-400 mt-1">Secure authentication for the certificate workspace</p>
-            </div>
-          </div>
-
-          {mode !== 'reset' && mode !== 'magic' && (
-            <button type="button" disabled={isBusy} onClick={handleGoogleLogin} className="w-full py-3 px-4 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl shadow-md flex items-center justify-center gap-3 transition-all disabled:opacity-50">
-              <span className="font-bold text-blue-600">G</span><span>{isBusy ? 'Working…' : 'Continue with Google'}</span><ArrowRight className="w-4 h-4 text-slate-400" />
-            </button>
-          )}
-
-          <div className="flex items-center gap-3 text-[10px] text-slate-500"><span className="h-px bg-slate-700 flex-1" />OR<span className="h-px bg-slate-700 flex-1" /></div>
-
-          <form onSubmit={handleSubmit} className="space-y-3 text-left">
-            {mode === 'register' && <input aria-label="Full name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="w-full px-3 py-2.5 text-sm bg-slate-900/80 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none" />}
-            <input aria-label="Email address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="w-full px-3 py-2.5 text-sm bg-slate-900/80 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none" />
-            {(mode === 'login' || mode === 'register') && <input aria-label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="w-full px-3 py-2.5 text-sm bg-slate-900/80 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none" />}
-            <button type="submit" disabled={isBusy} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50">{isBusy ? 'Please wait…' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset link' : mode === 'magic' ? 'Send magic link' : 'Sign in'}</button>
-          </form>
-
-          {message && <p role="status" className={`text-xs leading-5 ${message.error ? 'text-rose-300' : 'text-emerald-300'}`}>{message.text}</p>}
-
-          <div className="flex flex-wrap justify-center gap-x-3 gap-y-2 text-xs text-slate-400">
-            <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="hover:text-white">{mode === 'login' ? 'Create account' : 'Back to sign in'}</button>
-            <button type="button" onClick={() => setMode(mode === 'magic' ? 'login' : 'magic')} className="hover:text-white">{mode === 'magic' ? 'Password sign in' : 'Use magic link'}</button>
-            <button type="button" onClick={() => setMode(mode === 'reset' ? 'login' : 'reset')} className="hover:text-white">{mode === 'reset' ? 'Back to sign in' : 'Forgot password?'}</button>
-          </div>
-
-          <button type="button" disabled={isBusy} onClick={() => onLogin(localUser(defaultUser.email, defaultUser.name, 'guest'))} className="w-full py-2.5 border border-amber-500/40 text-amber-200 hover:bg-amber-500/10 text-xs font-semibold rounded-lg transition-colors"><KeyRound className="w-3.5 h-3.5 inline mr-1.5" />Continue in local demo mode</button>
-          <div className="pt-4 border-t border-slate-700/60 text-[11px] text-slate-400"><div className="flex items-center justify-center gap-1 text-slate-300"><Lock className="w-3 h-3 text-emerald-400" />Session-protected certificate workspace</div><p className="text-[10px] text-slate-500 leading-relaxed mt-1">Production authentication requires configured Supabase Auth, verified email, and server-side policies.</p></div>
+    <div id="app-root" className="gov-portal min-h-screen flex flex-col">
+      <header className="gov-portal-header">
+        <div className="gov-tricolor-bar" aria-hidden="true">
+          <span /><span /><span />
         </div>
-      </div>
+        <div className="max-w-lg mx-auto px-4 py-5 text-center">
+          <Landmark className="w-9 h-9 text-white mx-auto mb-2" />
+          <h1 className="text-lg font-bold text-white">Certificate Issuance Workspace</h1>
+        </div>
+      </header>
+      <main className="management-ui flex-1 flex items-center justify-center p-4 gov-page-shell">
+        <div className="w-full max-w-md gov-section gov-section--meta">
+          <div className="gov-section__head justify-center flex-col !items-center text-center">
+            <ShieldCheck className="h-8 w-8" />
+            <h3>{title}</h3>
+            <p>Secure access to the certificate workspace</p>
+          </div>
+          <div className="gov-section__body space-y-4">
+            {mode !== 'reset' && mode !== 'magic' && (
+              <button type="button" disabled={isBusy} onClick={handleGoogleLogin} className="gov-btn gov-btn--secondary w-full !py-2.5">
+                <span className="font-bold text-blue-700">G</span>
+                {isBusy ? 'Working…' : 'Continue with Google'}
+                <ArrowRight className="w-4 h-4 opacity-50" />
+              </button>
+            )}
+            <form onSubmit={handleSubmit} className="space-y-3">
+              {mode === 'register' && <input aria-label="Full name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="w-full px-3 py-2.5" />}
+              <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="w-full px-3 py-2.5" />
+              {(mode === 'login' || mode === 'register') && (
+                <input aria-label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="w-full px-3 py-2.5" />
+              )}
+              <button type="submit" disabled={isBusy} className="gov-btn gov-btn--primary w-full !py-2.5">
+                {isBusy ? 'Please wait…' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset link' : mode === 'magic' ? 'Send magic link' : 'Sign in'}
+              </button>
+            </form>
+            {message && <p className={`text-xs ${message.error ? 'text-red-700' : 'text-[var(--accent-application)]'}`}>{message.text}</p>}
+            <div className="flex flex-wrap justify-center gap-3 text-xs text-[var(--gov-muted)]">
+              <button type="button" className="underline" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+                {mode === 'login' ? 'Create account' : 'Back to sign in'}
+              </button>
+              <button type="button" className="underline" onClick={() => setMode(mode === 'magic' ? 'login' : 'magic')}>
+                {mode === 'magic' ? 'Password sign in' : 'Magic link'}
+              </button>
+              <button type="button" className="underline" onClick={() => setMode(mode === 'reset' ? 'login' : 'reset')}>
+                {mode === 'reset' ? 'Back to sign in' : 'Forgot password?'}
+              </button>
+            </div>
+            <button type="button" disabled={isBusy} onClick={() => onLogin(localUser(defaultUser.email, defaultUser.name, 'guest'))} className="gov-btn gov-btn--secondary w-full gov-inset-card">
+              <KeyRound className="w-3.5 h-3.5" /> Continue in local demo mode
+            </button>
+            <p className="text-[11px] text-center text-[var(--gov-muted)] flex items-center justify-center gap-1">
+              <Lock className="w-3 h-3" /> Session-protected workspace
+            </p>
+          </div>
+        </div>
+      </main>
+      <footer className="gov-footer">Certificate Management System — Demo · Not affiliated with any government department</footer>
     </div>
   );
 };
