@@ -8,7 +8,7 @@ import { CERTIFICATE_HEIGHT_PX, CERTIFICATE_WIDTH_PX } from './certificateDimens
 const MM_PER_INCH = 25.4;
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
-const DEFAULT_TARGET_DPI = 400;
+const DEFAULT_TARGET_DPI = 450;
 
 function a4PixelSize(dpi: number): { width: number; height: number } {
   return {
@@ -149,7 +149,7 @@ export async function captureCertificateCanvas(
     );
 
     await waitForNextPaint();
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 650));
 
     if (document.fonts?.ready) {
       await document.fonts.ready;
@@ -484,26 +484,24 @@ export async function printCertificateNativeDOM(record: CertificateRecord): Prom
   };
 }
 
-/** Print A4 using the same raster pipeline as PDF (matches theme/preview quality). */
+/** Print A4 using the same high-DPI raster pipeline as PDF (WYSIWYG with live preview). */
 export async function printCertificateHighFidelity(
   record: CertificateRecord,
   options: Pick<ExportPDFOptions, 'printSettings' | 'applyPrintCalibration' | 'quality' | 'scale'> = {}
 ): Promise<void> {
-  try {
-    await printCertificateNativeDOM(record);
-    return;
-  } catch (nativeErr) {
-    console.warn('Native DOM print unavailable, using raster fallback', nativeErr);
-  }
+  const exportOpts = {
+    quality: options.quality ?? ('maximum' as const),
+    scale: options.scale ?? 4
+  };
 
-  const targetDpi = resolveTargetDpi(options);
-  const rasterScale = resolveRasterScale(options);
+  const targetDpi = resolveTargetDpi(exportOpts);
+  const rasterScale = resolveRasterScale(exportOpts);
   const canvas = await captureCertificateCanvas({
     record,
     rasterScale,
     targetDpi,
     printSettings: options.printSettings,
-    applyPrintCalibration: options.applyPrintCalibration ?? false
+    applyPrintCalibration: false
   });
 
   const blob = await new Promise<Blob>((resolve, reject) => {

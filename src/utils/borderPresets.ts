@@ -43,6 +43,27 @@ export const BORDER_PRESETS: BorderPresetDefinition[] = [
     description: 'Dense patterned band for ceremonial docs',
     settings: { style: 'default', presetId: 'ornate-maroon', width: 2, color: '#7f1d1d', showCornerOrnaments: true },
     bandStops: '#b91c1c 0 10px, #fecaca 10px 16px, #7f1d1d 16px 24px, #fde8e8 24px 30px'
+  },
+  {
+    id: 'navy-classic',
+    label: 'Navy Classic',
+    description: 'Deep navy band for formal police verification',
+    settings: { style: 'default', presetId: 'navy-classic', width: 2, color: '#1e3a5f', showCornerOrnaments: true },
+    bandStops: '#2c5282 0 12px, #cbd5e1 12px 18px, #1e3a5f 18px 26px, #f1f5f9 26px 32px'
+  },
+  {
+    id: 'teal-modern',
+    label: 'Teal Modern',
+    description: 'Contemporary teal administrative frame',
+    settings: { style: 'default', presetId: 'teal-modern', width: 2, color: '#0f766e', showCornerOrnaments: false },
+    bandStops: '#14b8a6 0 10px, #ccfbf1 10px 16px, #0d9488 16px 22px, #f0fdfa 22px 28px'
+  },
+  {
+    id: 'bronze-heritage',
+    label: 'Bronze Heritage',
+    description: 'Warm bronze filigree for legacy formats',
+    settings: { style: 'default', presetId: 'bronze-heritage', width: 3, color: '#92400e', showCornerOrnaments: true },
+    bandStops: '#b45309 0 11px, #fde68a 11px 17px, #78350f 17px 25px, #fffbeb 25px 31px'
   }
 ];
 
@@ -55,7 +76,10 @@ const CORNER_BY_PRESET: Record<string, string> = {
   'ap-gold': 'rgba(139, 105, 20, 0.75)',
   'india-green': 'rgba(8, 112, 78, 0.72)',
   'minimal-royal': 'transparent',
-  'ornate-maroon': 'rgba(127, 29, 29, 0.75)'
+  'ornate-maroon': 'rgba(127, 29, 29, 0.75)',
+  'navy-classic': 'rgba(30, 58, 95, 0.78)',
+  'teal-modern': 'rgba(15, 118, 110, 0.7)',
+  'bronze-heritage': 'rgba(146, 64, 14, 0.72)'
 };
 
 export function borderVarsFromSettings(border: BorderSettings): Record<string, string> {

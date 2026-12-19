@@ -52,7 +52,7 @@ export const VerifyCertificatePanel: React.FC = () => {
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder="Paste verification token"
-              className="min-w-0 flex-1 px-3 py-2.5"
+              className="gov-input min-w-0 flex-1"
             />
             <button type="submit" className="gov-btn gov-btn--primary shrink-0" disabled={busy}>
               <Search className="h-4 w-4" /> {busy ? 'Checking…' : 'Verify'}

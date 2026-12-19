@@ -7,6 +7,7 @@ import {
   ApprovalComment,
   SignatureData
 } from '../types';
+import { KINSHIP_PHRASE_OPTIONS } from '../utils/kinshipPhrase';
 import {
   initialDefaultData,
   initialUserApplicationData,
@@ -368,7 +369,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   const signature = formData.signatureData || initialSignatureData;
 
   return (
-    <div className="management-ui gov-page-shell max-w-5xl">
+    <div className="management-ui certificate-data-form gov-page-shell max-w-5xl">
       {/* Draft Crash Recovery Banner */}
       {showDraftBanner && recoveredDraft && (
         <div
@@ -556,7 +557,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   value={formData.defaultData.teluguHeading1 ?? ''}
                   onChange={(e) => handleDefaultDataChange('teluguHeading1', e.target.value)}
                   placeholder="డెమో సర్టిఫికేట్"
-                  className="w-full px-3 py-2.5 text-base border border-amber-300 rounded-lg bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="gov-input w-full text-base"
                 />
               </div>
               <div>
@@ -570,7 +571,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   value={formData.defaultData.teluguHeading2 ?? ''}
                   onChange={(e) => handleDefaultDataChange('teluguHeading2', e.target.value)}
                   placeholder="అధికారిక ప్రభుత్వ పత్రం కాదు"
-                  className="w-full px-3 py-2.5 text-base border border-amber-300 rounded-lg bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="gov-input w-full text-base"
                 />
               </div>
             </div>
@@ -654,7 +655,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   type="text"
                   value={formData.defaultData.serialNumberPrefix || 'APESD AE : '}
                   onChange={(e) => handleDefaultDataChange('serialNumberPrefix', e.target.value)}
-                  className="w-32 px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono text-slate-600"
+                  className="gov-input w-32 text-sm font-mono text-slate-600"
                 />
                 <input
                   id="form-serial-no"
@@ -662,7 +663,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   value={formData.defaultData.serialNumber || '0740323'}
                   onChange={(e) => handleDefaultDataChange('serialNumber', e.target.value)}
                   placeholder="0740323"
-                  className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono font-bold"
+                  className="gov-input flex-1 text-sm font-mono font-bold"
                 />
               </div>
             </div>
@@ -822,7 +823,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                     value={formData.userApllicationData.barCodeImage}
                     onChange={(e) => handleApplicationDataChange('barCodeImage', e.target.value)}
                     placeholder="https://… or upload"
-                    className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono"
+                    className="gov-input flex-1 text-xs font-mono"
                   />
                   <input
                     type="file"
@@ -997,9 +998,52 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
+            <div className="sm:col-span-2 lg:col-span-3 p-3 rounded-lg border border-[var(--gov-border)] bg-slate-50/80">
+              <p className="text-xs font-bold text-slate-800 mb-2">Certificate text customization — relationship phrase</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="form-kinship-key" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Relationship on certificate (short form)
+                  </label>
+                  <select
+                    id="form-kinship-key"
+                    value={formData.defaultData.kinshipPhraseKey || 'son_of'}
+                    onChange={(e) =>
+                      handleDefaultDataChange('kinshipPhraseKey', e.target.value as typeof formData.defaultData.kinshipPhraseKey)
+                    }
+                    className="gov-input gov-select-modern w-full text-sm"
+                  >
+                    {KINSHIP_PHRASE_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {(formData.defaultData.kinshipPhraseKey || 'son_of') === 'custom' && (
+                  <div>
+                    <label htmlFor="form-kinship-custom" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Custom phrase
+                    </label>
+                    <input
+                      id="form-kinship-custom"
+                      type="text"
+                      value={formData.defaultData.kinshipPhraseCustom || ''}
+                      onChange={(e) => handleDefaultDataChange('kinshipPhraseCustom', e.target.value)}
+                      placeholder="e.g. S/o. or C/o."
+                      className="gov-input w-full text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-2">
+                Certificate, PDF & print use the short form (S/o., D/o., W/o., H/o.) before the parent/spouse name below.
+              </p>
+            </div>
+
             <div>
               <label htmlFor="form-appr-father" className="block text-xs font-semibold text-slate-700 mb-1">
-                Father Name
+                Parent / spouse name (after relationship phrase)
               </label>
               <input
                 id="form-appr-father"
@@ -1007,7 +1051,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 value={formData.approvalCommnet.approvalCommnetFatherName}
                 onChange={(e) => handleApprovalCommentChange('approvalCommnetFatherName', e.target.value)}
                 placeholder="Subba Rao"
-                className="w-full px-3 py-2 text-sm gov-input"
+                className="w-full px-3 py-2 text-sm gov-input gov-input--approver"
               />
             </div>
 
@@ -1193,7 +1237,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   value={signature.signatureImage}
                   onChange={(e) => handleSignatureDataChange('signatureImage', e.target.value)}
                   placeholder="https://res.cloudinary.com/... or data:image/..."
-                  className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono text-slate-700"
+                  className="gov-input flex-1 text-xs font-mono text-slate-700"
                 />
                 <input
                   type="file"

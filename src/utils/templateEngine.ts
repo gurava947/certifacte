@@ -1,4 +1,5 @@
-import { ApprovalComment, ApprovalCommentSubject } from '../types';
+import { ApprovalComment, ApprovalCommentSubject, DefaultData } from '../types';
+import { resolveKinshipPhrase } from './kinshipPhrase';
 
 /**
  * Safely sets the text content of a DOM element by selector within a container
@@ -65,7 +66,7 @@ export function formatDescriptionText(subject: ApprovalCommentSubject): string {
 /**
  * Generates formatted text for police approval comment
  */
-export function formatApprovalCommentText(comment: ApprovalComment): string {
+export function formatApprovalCommentText(comment: ApprovalComment, defaultData?: DefaultData): string {
   const name = comment.approvalCommnetName || '';
   const age = comment.approvalCommnetAge || '';
   const father = comment.approvalCommnetFatherName || '';
@@ -76,7 +77,8 @@ export function formatApprovalCommentText(comment: ApprovalComment): string {
   const policeStation = comment.approvalCommnetPoliceStation || '';
   const date = comment.approvalCommnetDate || '';
 
-  return `This is to certify that Sri ${name}, ${age}, s/o. ${father}, ${doorNo}, ${village}, ${mandal}, ${district}, is residing within the limits of ${policeStation} and he has not involved in any criminal cases and no cases pending against him, as per records available in ${policeStation} as on ${date}.`;
+  const kinship = resolveKinshipPhrase(defaultData);
+  return `This is to certify that Sri ${name}, ${age}, ${kinship}${father}, ${doorNo}, ${village}, ${mandal}, ${district}, is residing within the limits of ${policeStation} and he has not involved in any criminal cases and no cases pending against him, as per records available in ${policeStation} as on ${date}.`;
 }
 
 /**
@@ -127,7 +129,8 @@ export function renderDescriptionToElement(
  */
 export function renderApprovalCommentToElement(
   targetElement: HTMLElement,
-  comment: ApprovalComment
+  comment: ApprovalComment,
+  defaultData?: DefaultData
 ): void {
   const fragment = document.createDocumentFragment();
 
@@ -147,7 +150,7 @@ export function renderApprovalCommentToElement(
   addStrong(comment.approvalCommnetName || '');
   addText(', ');
   addStrong(comment.approvalCommnetAge || '');
-  addText(', s/o. ');
+  addText(`, ${resolveKinshipPhrase(defaultData)}`);
   addStrong(comment.approvalCommnetFatherName || '');
   addText(', ');
   addStrong(comment.approvalCommnetDoorNumber || '');

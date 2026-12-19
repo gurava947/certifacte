@@ -4,6 +4,7 @@ import { defaultBorder, initialDefaultData, initialImages, initialSignatureData 
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
 import { borderVarsFromSettings } from '../utils/borderPresets';
+import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
 
 function displayFieldValue(raw?: string): string {
   return (raw || '').replace(/^\s*:?\s*/, '').trim();
@@ -62,6 +63,9 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     coordY: number;
   }>({ visible: false, x: 0, y: 0, coordX: 0, coordY: 0 });
 
+  const [dragLive, setDragLive] = useState<{ elementId: string; x: number; y: number } | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+
   // Helper to resolve font CSS stack
   const getFontFamilyStack = (fontFamily?: string) => {
     if (!fontFamily) return undefined;
@@ -77,8 +81,12 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     const style: React.CSSProperties = { ...baseStyle };
 
     // Transforms: Translation (X, Y) + Rotation + Scale + ScaleX/Y
-    const tx = layout.x || 0;
-    const ty = layout.y || 0;
+    let tx = layout.x || 0;
+    let ty = layout.y || 0;
+    if (dragLive?.elementId === elementId) {
+      tx = dragLive.x;
+      ty = dragLive.y;
+    }
     const rotation = layout.rotation || 0;
     const scale = layout.scale !== undefined ? layout.scale : 1;
     const scaleX = layout.scaleX !== undefined ? layout.scaleX : 1;
@@ -273,7 +281,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       addHighlighted(data.approvalCommnetName);
       addText(', ');
       addHighlighted(data.approvalCommnetAge);
-      addText(' yrs, s/o. ');
+      addText(` yrs, ${resolveKinshipPhrase(record.defaultData)}`);
       addHighlighted(data.approvalCommnetFatherName);
       addText(', ');
       addHighlighted(data.approvalCommnetDoorNumber);
@@ -435,24 +443,36 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       dragRef.current.currentX = newX;
       dragRef.current.currentY = newY;
 
-      setDragTooltip({
-        visible: true,
-        x: moveEvent.clientX + 15,
-        y: moveEvent.clientY + 15,
-        coordX: newX,
-        coordY: newY
-      });
-
-      if (onUpdateElementPosition) {
-        onUpdateElementPosition(dragRef.current.elementId, newX, newY);
+      if (dragRafRef.current === null) {
+        dragRafRef.current = window.requestAnimationFrame(() => {
+          dragRafRef.current = null;
+          const { elementId: eid, currentX: cx, currentY: cy } = dragRef.current;
+          setDragLive({ elementId: eid, x: cx, y: cy });
+          setDragTooltip({
+            visible: true,
+            x: moveEvent.clientX + 15,
+            y: moveEvent.clientY + 15,
+            coordX: cx,
+            coordY: cy
+          });
+        });
       }
     };
 
     const handleMouseUp = () => {
+      const { elementId: id, currentX, currentY, isDragging } = dragRef.current;
       dragRef.current.isDragging = false;
       setDragTooltip(prev => ({ ...prev, visible: false }));
+      setDragLive(null);
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
+      if (isDragging && onUpdateElementPosition) {
+        onUpdateElementPosition(id, currentX, currentY);
+      }
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -505,6 +525,18 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       customBorderStyle.border = `${border.width}px solid ${border.color}`;
       customBorderStyle.borderRadius = `${border.radius}px`;
       customBorderStyle.opacity = border.opacity;
+    } else if (border.style === 'triple') {
+      customBorderStyle.border = `${border.width}px solid ${border.color}`;
+      customBorderStyle.boxShadow = `inset 0 0 0 3px #fff, inset 0 0 0 5px ${border.color}, inset 0 0 0 8px #fff, inset 0 0 0 10px ${border.color}`;
+    } else if (border.style === 'dotted') {
+      customBorderStyle.border = `${Math.max(border.width, 2)}px dotted ${border.color}`;
+    } else if (border.style === 'ridge') {
+      customBorderStyle.border = `${Math.max(border.width, 3)}px ridge ${border.color}`;
+    } else if (border.style === 'stamp') {
+      customBorderStyle.border = `${border.width + 2}px dashed ${border.color}`;
+      customBorderStyle.padding = '2px';
+      customBorderStyle.outline = `1px solid ${border.color}`;
+      customBorderStyle.outlineOffset = '4px';
     }
   }
 

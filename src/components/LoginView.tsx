@@ -131,10 +131,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
               </button>
             )}
             <form onSubmit={handleSubmit} className="space-y-3">
-              {mode === 'register' && <input aria-label="Full name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="w-full px-3 py-2.5" />}
-              <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="w-full px-3 py-2.5" />
+              {mode === 'register' && <input aria-label="Full name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="gov-input w-full" />}
+              <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" className="gov-input w-full" />
               {(mode === 'login' || mode === 'register') && (
-                <input aria-label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="w-full px-3 py-2.5" />
+                <input aria-label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" className="gov-input w-full" />
               )}
               <button type="submit" disabled={isBusy} className="gov-btn gov-btn--primary w-full !py-2.5">
                 {isBusy ? 'Please wait…' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset link' : mode === 'magic' ? 'Send magic link' : 'Sign in'}

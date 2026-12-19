@@ -110,7 +110,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
   };
 
   return (
-    <div className="management-ui gov-page-shell max-w-5xl space-y-6">
+    <div className="management-ui certificate-data-form gov-page-shell max-w-5xl space-y-6">
       {/* Header Card */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -157,7 +157,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
             <div
               key={item.key}
               id={`image-card-${item.key}`}
-              className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between"
+              className="gov-section gov-section--demo overflow-hidden flex flex-col justify-between"
             >
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3 mb-3">

@@ -28,7 +28,9 @@ export const initialDefaultData: DefaultData = {
   applicationNoLabel: 'Application No',
   applicationDateLabel: 'Application Date',
   barcodeBlockLabel: 'Application No',
-  approverCommentsHeading: 'Approver comments'
+  approverCommentsHeading: 'Approver comments',
+  kinshipPhraseKey: 'son_of',
+  kinshipPhraseCustom: ''
 };
 
 export const initialUserApplicationData: UserApplicationData = {

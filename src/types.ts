@@ -1,3 +1,5 @@
+export type KinshipPhraseKey = 'son_of' | 'daughter_of' | 'wife_of' | 'husband_of' | 'custom';
+
 export interface DefaultData {
   governamentHeading: string;
   governamentDepartment: string;
@@ -14,6 +16,9 @@ export interface DefaultData {
   applicationDateLabel?: string;
   barcodeBlockLabel?: string;
   approverCommentsHeading?: string;
+  /** Replaces hardcoded "s/o." in approval paragraph (son of, daughter of, etc.) */
+  kinshipPhraseKey?: KinshipPhraseKey;
+  kinshipPhraseCustom?: string;
 }
 
 export interface UserApplicationData {
@@ -83,7 +88,17 @@ export interface ThemeSettings {
   bgPosition?: string;
 }
 
-export type BorderStyleType = 'default' | 'classic' | 'double' | 'minimal' | 'decorative' | 'custom';
+export type BorderStyleType =
+  | 'default'
+  | 'classic'
+  | 'double'
+  | 'minimal'
+  | 'decorative'
+  | 'custom'
+  | 'triple'
+  | 'dotted'
+  | 'ridge'
+  | 'stamp';
 
 export interface BorderSettings {
   style: BorderStyleType;

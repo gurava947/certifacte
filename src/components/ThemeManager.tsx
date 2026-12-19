@@ -67,7 +67,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
   };
 
   return (
-    <div className="management-ui gov-page-shell space-y-6">
+    <div className="management-ui certificate-data-form gov-page-shell space-y-6">
       {/* Top Header Card */}
       <div className="gov-section gov-section--approver p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -314,13 +314,17 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
 
             <p className="text-xs font-semibold text-slate-700">Simple border overrides (CSS)</p>
             {/* Border Style Pills */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               {[
                 { id: 'default', label: 'Default AP' },
                 { id: 'double', label: 'Double Border' },
                 { id: 'classic', label: 'Classic Inset' },
                 { id: 'minimal', label: 'Minimal Solid' },
                 { id: 'decorative', label: 'Dashed' },
+                { id: 'dotted', label: 'Dotted' },
+                { id: 'ridge', label: 'Ridge' },
+                { id: 'triple', label: 'Triple Line' },
+                { id: 'stamp', label: 'Stamp Frame' },
                 { id: 'custom', label: 'Custom Radius' }
               ].map((b) => (
                 <button

@@ -381,7 +381,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 overflow-hidden">
+    <div className="layout-editor-shell management-ui flex flex-col h-full bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 overflow-hidden">
       {/* Top Main Toolbar */}
       <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs z-20 shrink-0">
         <div className="flex items-center gap-3">
@@ -396,7 +396,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               </span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-              Single coordinate system • Drag-and-drop • Sub-pixel decimals • WYSIWYG Export & Print
+              Drag elements on the canvas • Adjust in the sidebar • Export matches preview
             </p>
           </div>
         </div>
@@ -545,7 +545,10 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
       {/* Main Workspace: Left Inspector Panel + Center Canvas */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-w-0">
         {/* Left Precision Inspector Sidebar */}
-        <aside className="w-full lg:w-96 bg-white dark:bg-slate-800 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-700 flex flex-col shrink-0 z-10 shadow-lg max-h-72 lg:max-h-full overflow-y-auto min-w-0">
+        <aside
+          data-inspector-accent={selectedDef?.category || 'header'}
+          className="w-full lg:w-96 bg-white dark:bg-slate-800 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-700 flex flex-col shrink-0 z-10 shadow-lg max-h-72 lg:max-h-full overflow-y-auto min-w-0"
+        >
           {/* Element Selection Header */}
           <div className="p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 sticky top-0 z-10">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
@@ -563,7 +566,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
               <select
                 value={selectedElementId}
                 onChange={(e) => setSelectedElementId(e.target.value)}
-                className="flex-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden truncate"
+                className="gov-input gov-select-modern flex-1 text-xs font-medium truncate min-w-0"
               >
                 {Object.entries(groupedElements).map(([categoryKey, elements]) => (
                   <optgroup key={categoryKey} label={categoryLabels[categoryKey] || categoryKey}>
@@ -1168,7 +1171,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                     onChange={(e) =>
                       updateElementLayout(selectedElementId, { fontFamily: e.target.value })
                     }
-                    className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 font-medium focus:outline-hidden"
+                    className="gov-input gov-select-modern w-full text-xs font-medium"
                   >
                     <optgroup label="🌟 Curated Regional & Official Fonts">
                       {CURATED_FONTS.map((font) => (
@@ -1225,7 +1228,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                           fontWeight: parseInt(e.target.value, 10) || e.target.value
                         })
                       }
-                      className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded px-2 py-1 text-xs font-medium"
+                      className="gov-input gov-select-modern w-full text-xs font-medium"
                     >
                       <option value="400">Regular (400)</option>
                       <option value="600">Semi-Bold (600)</option>
@@ -1437,7 +1440,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                         });
                       }
                     }}
-                    className="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded px-2 py-1.5 text-xs font-medium"
+                    className="gov-input gov-select-modern w-full text-xs font-medium"
                   >
                     {CANVAS_PRESETS.map((preset) => (
                       <option key={preset.id} value={preset.id}>
@@ -1514,7 +1517,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
                       <select
                         value={currentLayout.gridSize || 20}
                         onChange={(e) => updateLayoutConfig({ gridSize: parseInt(e.target.value, 10) || 20 })}
-                        className="bg-white dark:bg-slate-800 border border-slate-300 rounded px-2 py-0.5 text-xs"
+                        className="gov-input gov-select-modern text-xs py-1"
                       >
                         <option value="10">10px Fine</option>
                         <option value="20">20px Standard</option>
@@ -1577,7 +1580,7 @@ export const LayoutEditor: React.FC<LayoutEditorProps> = ({
 
           {/* Scaled Certificate Outer Wrapper */}
           <div
-            className="certificate-scale-outer transition-transform duration-75 origin-top"
+            className="certificate-scale-outer transition-transform duration-75 origin-top will-change-transform"
             style={{
               transform: `scale(${zoom})`,
               transformOrigin: 'top center',
