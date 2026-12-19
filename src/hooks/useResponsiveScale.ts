@@ -1,29 +1,35 @@
 import { useState, useEffect, RefObject } from 'react';
+import { CERTIFICATE_WIDTH_PX, CERTIFICATE_HEIGHT_PX } from '../utils/certificateDimensions';
+
+const H_GUTTER = 32;
 
 export const useResponsiveScale = (containerRef: RefObject<HTMLElement>): number => {
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
-    const handleResize = () => {
-      if (containerRef.current) {
-        const availableWidth = containerRef.current.clientWidth;
-        // 794px is the A4 width at 96dpi
-        const newScale = Math.min(1, availableWidth / 794);
-        setScale(newScale);
-      }
+    const measure = () => {
+      if (!containerRef.current) return;
+      const w = containerRef.current.clientWidth;
+      const next = Math.min(1, Math.max(0.3, (w - H_GUTTER) / CERTIFICATE_WIDTH_PX));
+      setScale(Number(next.toFixed(4)));
     };
 
-    const resizeObserver = new ResizeObserver(handleResize);
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
-    }
-
-    handleResize(); // Initial call
-
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    measure();
+    window.addEventListener('resize', measure);
     return () => {
-      resizeObserver.disconnect();
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
     };
   }, [containerRef]);
 
   return scale;
 };
+
+export function scaledCertificateBox(scale: number) {
+  return {
+    width: CERTIFICATE_WIDTH_PX * scale,
+    height: CERTIFICATE_HEIGHT_PX * scale
+  };
+}

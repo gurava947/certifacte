@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bree+Serif&family=Caveat:wght@400;700&family=Lobster&family=Monoton&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display+SC:ital,wght@0,400;0,700;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Source+Sans+Pro:ital,wght@0,400;0,700;1,700&family=Work+Sans:ital,wght@0,400;0,700;1,700&family=Noto+Sans+Telugu:wght@400;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bree+Serif&family=Caveat:wght@400;700&family=Lobster&family=Monoton&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display+SC:ital,wght@0,400;0,700;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+Pro:ital,wght@0,400;0,700;1,700&family=Work+Sans:ital,wght@0,400;0,700;1,700&family=Noto+Sans+Telugu:wght@400;700;900&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -10,6 +10,18 @@
   --border-color: #e5e7eb;
   --input-bg: #ffffff;
   --shadow-color: rgba(0, 0, 0, 0.08);
+
+  --gov-navy: #0f3d5c;
+  --gov-navy-dark: #0a2d45;
+  --gov-saffron: #ff9933;
+  --gov-green: #138808;
+  --gov-green-hover: #0f6f06;
+  --gov-page-bg: #eef1f4;
+  --gov-border: #c5cdd6;
+  --gov-text: #1a2b3c;
+  --gov-muted: #5a6b7d;
+  --gov-radius: 8px;
+  --gov-font: "Source Sans 3", "Noto Sans Telugu", "Segoe UI", system-ui, sans-serif;
 }
 
 [data-theme="dark"] {
@@ -36,6 +48,146 @@ body {
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+.gov-tricolor-bar { height: 4px; display: flex; width: 100%; }
+.gov-tricolor-bar span:nth-child(1) { flex: 1; background: var(--gov-saffron); }
+.gov-tricolor-bar span:nth-child(2) { flex: 1; background: #fff; box-shadow: inset 0 0 0 1px #dfe4ea; }
+.gov-tricolor-bar span:nth-child(3) { flex: 1; background: var(--gov-green); }
+
+#app-root.gov-portal {
+  font-family: var(--gov-font);
+  background: var(--gov-page-bg);
+  color: var(--gov-text);
+}
+
+.gov-page-shell {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 1.75rem);
+  padding-block: clamp(1rem, 2.5vw, 1.5rem);
+  box-sizing: border-box;
+}
+
+.gov-portal-header {
+  background: linear-gradient(180deg, #114a6d 0%, var(--gov-navy-dark) 100%);
+  color: #fff;
+  border-bottom: 3px solid var(--gov-green);
+  box-shadow: 0 1px 3px rgba(15, 61, 92, 0.1);
+}
+
+.gov-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: var(--gov-radius);
+  border: 1px solid transparent;
+}
+.gov-nav-link:hover { background: rgba(255, 255, 255, 0.1); }
+.gov-nav-link.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 -2px 0 var(--gov-saffron);
+}
+
+.gov-badge-demo {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--gov-saffron);
+  color: #3d2200;
+  border-radius: var(--gov-radius);
+}
+
+.gov-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--gov-radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.gov-btn--primary { background: var(--gov-green); color: #fff; border-color: #0a5a04; }
+.gov-btn--primary:hover { background: var(--gov-green-hover); }
+.gov-btn--secondary { background: #fff; border-color: var(--gov-border); color: var(--gov-text); }
+.gov-btn--navy { background: var(--gov-navy); color: #fff; }
+.gov-btn--ghost-light { background: transparent; border-color: rgba(255,255,255,0.35); color: #fff; }
+
+.gov-page-title-block {
+  background: #fff;
+  border: 1px solid var(--gov-border);
+  border-left: 4px solid var(--gov-navy);
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+.gov-page-title-block h2 { font-size: 1.125rem; font-weight: 700; color: var(--gov-navy-dark); margin: 0; }
+.gov-subtitle { font-size: 0.75rem; color: var(--gov-muted); margin-top: 0.25rem; }
+
+.gov-toolbar {
+  background: #fff;
+  border: 1px solid var(--gov-border);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.gov-panel {
+  background: #fff;
+  border: 1px solid var(--gov-border);
+  border-radius: var(--gov-radius);
+  overflow: hidden;
+}
+.gov-panel__head {
+  background: linear-gradient(180deg, #f5f7fa, #ebedf2);
+  border-bottom: 1px solid var(--gov-border);
+  border-left: 4px solid var(--gov-green);
+  padding: 0.75rem 1rem;
+}
+.gov-footer {
+  background: var(--gov-navy-dark);
+  color: rgba(255, 255, 255, 0.75);
+  border-top: 3px solid var(--gov-green);
+  font-size: 0.72rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .gov-toolbar { flex-direction: column; align-items: stretch; }
+  .gov-btn { justify-content: center; }
+}
+
+/* 8px corners on management shells (forms, records, panels) */
+.management-ui .rounded-xl,
+.management-ui .gov-page-title-block,
+.management-ui .gov-toolbar,
+.management-ui .gov-panel,
+.gov-page-title-block,
+.gov-toolbar,
+.gov-panel {
+  border-radius: 8px !important;
+}
+
+.management-ui.flex-1 {
+  min-height: 0;
+  overflow-x: clip;
+}
+
+#app-main-content {
+  scroll-margin-top: 0.5rem;
 }
 
 .demo-safety-banner {
@@ -85,11 +237,11 @@ body {
     align-items: center;
 }
 
-/* Aligned colon column for Application No / Date */
+/* Application No / Date — fixed label width, colons align (matches pasted sample) */
 .application-details-table {
     display: grid;
-    grid-template-columns: max-content 14px 1fr;
-    column-gap: 4px;
+    grid-template-columns: 10.75rem 14px 1fr;
+    column-gap: 2px;
     row-gap: 4px;
     align-items: baseline;
     font-family: 'Roboto', sans-serif;
@@ -100,6 +252,7 @@ body {
     font-weight: 900;
     color: #111827;
     text-align: right;
+    padding-right: 4px;
 }
 
 .application-details-colon {
@@ -114,6 +267,7 @@ body {
     font-size: 14px;
     font-weight: 900;
     color: #111827;
+    padding-left: 8px;
 }
 
 /* ISSUE #3 FIX: Note section sits properly near the bottom edge with safe print margin */
@@ -132,14 +286,8 @@ body {
     color: #2b452b;
 }
 
-#applicationNo {
-    padding-left: 8px;
-    font-weight: 900;
-    font-size: 14px;
-}
-
+#applicationNo,
 #applicationDate {
-    padding-left: 5px;
     font-weight: 900;
     font-size: 14px;
 }
@@ -287,7 +435,34 @@ body {
 .governament-application-conatiner {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    width: 100%;
+    gap: 1.5rem;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+.governament-application-conatiner > div:first-child {
+    flex: 0 1 auto;
+    align-self: flex-start;
+}
+
+.governament-application-conatiner > div:last-child {
+    flex: 0 0 auto;
+    margin-left: auto;
+    align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+    .governament-application-conatiner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .governament-application-conatiner > div:last-child {
+        margin-left: 0;
+        align-items: center;
+    }
 }
 
 .application-text {

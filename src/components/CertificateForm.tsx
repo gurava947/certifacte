@@ -368,7 +368,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   const signature = formData.signatureData || initialSignatureData;
 
   return (
-    <div className="management-ui max-w-5xl mx-auto py-6 px-4 sm:px-6">
+    <div className="management-ui gov-page-shell max-w-5xl">
       {/* Draft Crash Recovery Banner */}
       {showDraftBanner && recoveredDraft && (
         <div

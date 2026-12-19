@@ -40,6 +40,10 @@ const PRINT_SETTINGS_KEY = 'certificatePrintSettings';
 const AUTH_USER_KEY = 'certificateAuthUser';
 
 export default function App() {
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }, []);
+
   // Authentication State
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
@@ -402,11 +406,17 @@ export default function App() {
   }
 
   return (
-    <div id="app-root" className="min-h-screen bg-slate-100 flex flex-col font-sans text-slate-900">
+    <div id="app-root" className="gov-portal min-h-screen flex flex-col">
       {/* 1. Global Navigation Bar */}
       <Navigation
         currentView={currentView}
-        onViewChange={(view) => setCurrentView(view)}
+        onViewChange={(view) => {
+          setCurrentView(view);
+          window.scrollTo(0, 0);
+          requestAnimationFrame(() => {
+            document.getElementById('app-main-content')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+          });
+        }}
         savedCount={records.length}
         onQuickPrint={handlePrint}
         onExportPDF={handleExportPDF}
@@ -415,13 +425,8 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <div className="demo-safety-banner" role="status">
-        <span><strong>DEMO / PROTOTYPE:</strong> This is not an official government website or certificate issuer.</span>
-        <button type="button" onClick={() => setCurrentView('info')}>Read safety information</button>
-      </div>
-
       {/* 2. Main Content View Area (Management UI) */}
-      <main className="management-ui flex-1 pb-16">
+      <main id="app-main-content" className="management-ui flex-1 pb-16 scroll-mt-2 min-h-0">
         {/* VIEW 1: New Certificate (Data Entry Form) */}
         {currentView === 'new' && (
           <CertificateForm
@@ -436,30 +441,19 @@ export default function App() {
 
         {/* VIEW 2: Certificate Preview */}
         {currentView === 'preview' && (
-          <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 space-y-5">
-            {/* Action Bar */}
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <h2 className="text-base font-bold text-slate-800">
-                  Certificate Preview Output
-                </h2>
-                <span className="text-xs font-mono text-slate-400">
-                  ({currentRecord.userApllicationData?.applicationNoBarCode || 'Official Format'})
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
-                <button
-                  type="button"
-                  id="preview-layout-btn"
-                  onClick={() => setCurrentView('layout')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Sliders className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Layout Editor</span>
+          <div className="gov-page-shell space-y-5">
+            <div className="gov-page-title-block">
+              <h2>Certificate Preview Output</h2>
+              <p className="gov-subtitle">
+                Application: {currentRecord.userApllicationData?.applicationNoBarCode || '—'}
+              </p>
+            </div>
+            <div className="gov-toolbar">
+              <span className="text-xs font-semibold text-[var(--gov-muted)]">Actions</span>
+              <div className="flex flex-wrap gap-2 justify-end sm:ml-auto">
+                <button type="button" id="preview-layout-btn" onClick={() => setCurrentView('layout')} className="gov-btn gov-btn--secondary">
+                  <Sliders className="w-3.5 h-3.5" /> Layout Editor
                 </button>
-
                 <button
                   type="button"
                   id="preview-edit-btn"
@@ -467,76 +461,36 @@ export default function App() {
                     setIsEditing(true);
                     setCurrentView('new');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                  className="gov-btn gov-btn--secondary"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit in Form</span>
+                  <Edit3 className="w-3.5 h-3.5" /> Edit in Form
                 </button>
-
-                <button
-                  type="button"
-                  id="preview-save-btn"
-                  onClick={() => handleSaveRecord(currentRecord)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Save Record</span>
+                <button type="button" id="preview-save-btn" onClick={() => handleSaveRecord(currentRecord)} className="gov-btn gov-btn--secondary">
+                  <Save className="w-3.5 h-3.5" /> Save Record
                 </button>
-
-                <button
-                  type="button"
-                  id="preview-themes-btn"
-                  onClick={() => setCurrentView('themes')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Palette className="w-3.5 h-3.5" />
-                  <span>Themes & Borders</span>
+                <button type="button" id="preview-themes-btn" onClick={() => setCurrentView('themes')} className="gov-btn gov-btn--secondary">
+                  <Palette className="w-3.5 h-3.5" /> Themes & Borders
                 </button>
-
-                <button
-                  type="button"
-                  id="preview-calibrate-btn"
-                  onClick={() => setCurrentView('print-settings')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Settings</span>
+                <button type="button" id="preview-calibrate-btn" onClick={() => setCurrentView('print-settings')} className="gov-btn gov-btn--secondary">
+                  <Printer className="w-3.5 h-3.5" /> Print Settings
                 </button>
-
-                <button
-                  type="button"
-                  id="preview-pdf-btn"
-                  onClick={() => setShowExportPDFModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg transition-colors cursor-pointer"
-                  title="Download High-Resolution WYSIWYG PDF"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download PDF</span>
+                <button type="button" id="preview-pdf-btn" onClick={() => setShowExportPDFModal(true)} className="gov-btn gov-btn--navy" title="Download PDF">
+                  <Download className="w-3.5 h-3.5" /> Download PDF
                 </button>
-
-                <button
-                  type="button"
-                  id="preview-print-btn"
-                  onClick={handlePrint}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow transition-colors cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print A4</span>
+                <button type="button" id="preview-print-btn" onClick={handlePrint} className="gov-btn gov-btn--primary">
+                  <Printer className="w-3.5 h-3.5" /> Print A4
                 </button>
               </div>
             </div>
 
-            {/* Exact Certificate Canvas */}
-            <div className="flex justify-center overflow-x-auto py-2">
-              <CertificateDocument renderMode="Preview" record={currentRecord} />
-            </div>
+            <CertificateDocument renderMode="Preview" record={currentRecord} />
             <QRCodeVerification record={currentRecord} onToast={addToast} />
           </div>
         )}
 
         {/* VIEW 2.5: Interactive Visual Layout Editor */}
         {currentView === 'layout' && (
-          <div className="h-[calc(100vh-4rem)]">
+          <div className="h-[calc(100dvh-10.5rem)] min-h-[420px]">
             <LayoutEditor
               record={currentRecord}
               onUpdateRecord={(updated) => setCurrentRecord(updated)}
@@ -701,7 +655,7 @@ export default function App() {
         {currentView === 'info' && <InfoPanel />}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-5 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      <footer className="gov-footer">
         Certificate Management System — Demo Prototype · Local browser storage only · Not affiliated with any government department
       </footer>
 
