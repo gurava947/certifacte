@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CertificateRecord, PrintSettings, ElementLayout } from '../types';
-import { defaultBorder, initialImages, initialSignatureData } from '../utils/defaultData';
+import { defaultBorder, initialDefaultData, initialImages, initialSignatureData } from '../utils/defaultData';
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
 import { borderVarsFromSettings } from '../utils/borderPresets';
@@ -335,10 +335,10 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     const serialEl = root.querySelector('#seralNumber');
 
     if (teluguH1) {
-      teluguH1.textContent = record.defaultData?.teluguHeading1 || 'ఆంధ్రప్రదేశ్ ప్రభుత్వం';
+      teluguH1.textContent = record.defaultData?.teluguHeading1 || initialDefaultData.teluguHeading1 || '';
     }
     if (teluguH2) {
-      teluguH2.textContent = record.defaultData?.teluguHeading2 || 'గ్రామ, వార్డు సచివాలయ శాఖ';
+      teluguH2.textContent = record.defaultData?.teluguHeading2 || initialDefaultData.teluguHeading2 || '';
     }
     if (serialEl) {
       const prefix = record.defaultData?.serialNumberPrefix || 'APESD AE : ';
@@ -612,14 +612,14 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               className={`heading-telugu telugu-green ${getInteractiveProps('teluguHeading1').className || ''}`}
               style={getElementStyle('teluguHeading1')}
             >
-              {record.defaultData?.teluguHeading1 || 'ఆంధ్రప్రదేశ్ ప్రభుత్వం'}
+              {record.defaultData?.teluguHeading1 || initialDefaultData.teluguHeading1}
             </h1>
             <h1
               {...getInteractiveProps('teluguHeading2')}
               className={`heading-telugu telugu-black ${getInteractiveProps('teluguHeading2').className || ''}`}
               style={getElementStyle('teluguHeading2')}
             >
-              {record.defaultData?.teluguHeading2 || 'గ్రామ, వార్డు సచివాలయ శాఖ'}
+              {record.defaultData?.teluguHeading2 || initialDefaultData.teluguHeading2}
             </h1>
           </div>
 
