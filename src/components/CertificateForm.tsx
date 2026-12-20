@@ -282,7 +282,13 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   // Restore Recovered Draft
   const handleRestoreDraft = () => {
     if (recoveredDraft) {
-      setFormData(recoveredDraft);
+      // If this draft was auto-saved while editing an already-saved record, restore it
+      // under that record's real id so saving later updates it instead of creating a duplicate.
+      const { draftOriginalId, ...rest } = recoveredDraft;
+      setFormData({
+        ...rest,
+        id: draftOriginalId || recoveredDraft.id
+      });
       setLastAutoSaveTime(formatTimeHHMMSS(recoveredDraft.updatedAt));
       setIsDirty(false);
       setShowDraftBanner(false);

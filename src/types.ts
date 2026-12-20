@@ -182,6 +182,12 @@ export interface CertificateRecord {
   status?: 'Draft' | 'Saved' | 'Active' | 'Revoked' | 'Expired';
   printStatus?: boolean;
   lastPrinted?: PrintHistory;
+  /**
+   * Internal: when an in-progress edit of an already-saved record is auto-saved
+   * as a crash-recovery draft, this preserves that record's real `id` so restoring
+   * the draft later updates the original record instead of creating a duplicate.
+   */
+  draftOriginalId?: string;
 }
 
 export type PaperSize = 'a4' | 'a3' | 'letter' | 'legal' | 'custom';

@@ -103,10 +103,15 @@ export async function saveDraft(record: CertificateRecord, userId?: string): Pro
   const now = new Date().toISOString();
   const activeUserId = userId || record.userId || 'default';
   const draftId = `${DRAFT_KEY_PREFIX}${activeUserId}`;
+  // Remember the real record id being edited (if any) so restoring this draft later
+  // can update that same record instead of being mistaken for a brand-new one.
+  const isAlreadyDraftId = Boolean(record.id && record.id.startsWith(DRAFT_KEY_PREFIX));
+  const draftOriginalId = isAlreadyDraftId ? record.draftOriginalId : record.id;
 
   const draftToSave: CertificateRecord = {
     ...record,
     id: draftId,
+    draftOriginalId,
     userId: activeUserId,
     createdAt: record.createdAt || now,
     updatedAt: now,
@@ -187,6 +192,7 @@ export async function saveCertificate(record: CertificateRecord): Promise<Certif
   const recordToSave: CertificateRecord = {
     ...record,
     id: realId,
+    draftOriginalId: undefined,
     createdAt: record.createdAt || now,
     updatedAt: now,
     status: 'Saved'
