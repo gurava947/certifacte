@@ -69,7 +69,7 @@ export const initialApprovalComment: ApprovalComment = {
 export const initialSignatureData: SignatureData = {
   certifiedByLabel: 'Certified By',
   signatureImage: 'https://res.cloudinary.com/ddpo2ryvh/image/upload/v1785444678/Ps-main-floder/ps-30-07-2026-data/3c0ea0b0-e145-4954-9e34-42d50a9ff012-removebg-preview_l8ksek.png',
-  signatureName: 'Demo Reviewer',
+  signatureName: 'Sunil Kumar Reddy',
   signatureDesignation: 'Prototype Editor',
   signatureNamePrefix: 'Name:',
   signatureDesignationPrefix: 'Designation:'

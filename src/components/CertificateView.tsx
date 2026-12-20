@@ -877,7 +877,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                   style={getElementStyle('signatureName')}
                 >
                   {record.signatureData?.signatureNamePrefix || 'Name:'}{' '}
-                  {record.signatureData?.signatureName || 'Demo Reviewer'}
+                  {record.signatureData?.signatureName || 'Sunil Kumar Reddy'}
                 </p>
                 <p
                   {...getInteractiveProps('signatureDesignation')}
