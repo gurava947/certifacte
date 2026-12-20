@@ -201,3 +201,25 @@ export const createBlankRecord = (userId?: string): CertificateRecord => {
     status: 'Draft'
   };
 };
+
+// Legacy placeholder values that used to be saved as real field data (e.g. "SAMPLE-0001",
+// "DEMO-0001") before the inputs were fixed to start blank. Any record loaded from
+// IndexedDB/drafts that still carries one of these exact values has it scrubbed here so old
+// saved/sample data never reappears — only what the user actually types is ever shown.
+const LEGACY_SAMPLE_VALUES = new Set(['sample-0001', 'demo-0001', 'sample0001', 'demo0001']);
+
+const stripIfLegacySample = (value?: string): string =>
+  value && LEGACY_SAMPLE_VALUES.has(value.trim().toLowerCase()) ? '' : (value ?? '');
+
+export const stripLegacySampleValues = (record: CertificateRecord): CertificateRecord => ({
+  ...record,
+  defaultData: {
+    ...record.defaultData,
+    serialNumber: stripIfLegacySample(record.defaultData?.serialNumber)
+  },
+  userApllicationData: {
+    ...record.userApllicationData,
+    applicationNo: stripIfLegacySample(record.userApllicationData?.applicationNo),
+    applicationNoBarCode: stripIfLegacySample(record.userApllicationData?.applicationNoBarCode)
+  }
+});

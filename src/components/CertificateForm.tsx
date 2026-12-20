@@ -14,7 +14,8 @@ import {
   initialApprovalCommentSubject,
   initialApprovalComment,
   initialSignatureData,
-  createBlankRecord
+  createBlankRecord,
+  stripLegacySampleValues
 } from '../utils/defaultData';
 import { saveDraft, getDraft, deleteDraft } from '../db/indexedDB';
 import {
@@ -55,7 +56,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   isEditing
 }) => {
   const [formData, setFormData] = useState<CertificateRecord>(() => {
-    return currentRecord || createBlankRecord(userId);
+    return currentRecord ? stripLegacySampleValues(currentRecord) : createBlankRecord(userId);
   });
 
   const [isDirty, setIsDirty] = useState<boolean>(false);
@@ -82,7 +83,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   // When currentRecord prop changes (e.g. user clicked Edit in Saved Records), update local form state
   useEffect(() => {
     if (currentRecord) {
-      setFormData(currentRecord);
+      setFormData(stripLegacySampleValues(currentRecord));
       if (currentRecord.updatedAt) {
         setLastAutoSaveTime(formatTimeHHMMSS(currentRecord.updatedAt));
       }
@@ -285,10 +286,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       // If this draft was auto-saved while editing an already-saved record, restore it
       // under that record's real id so saving later updates it instead of creating a duplicate.
       const { draftOriginalId, ...rest } = recoveredDraft;
-      setFormData({
+      setFormData(stripLegacySampleValues({
         ...rest,
         id: draftOriginalId || recoveredDraft.id
-      });
+      } as CertificateRecord));
       setLastAutoSaveTime(formatTimeHHMMSS(recoveredDraft.updatedAt));
       setIsDirty(false);
       setShowDraftBanner(false);

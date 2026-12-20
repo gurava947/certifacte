@@ -1,5 +1,5 @@
 import { CertificateRecord } from '../types';
-import { createInitialRecord } from '../utils/defaultData';
+import { createInitialRecord, stripLegacySampleValues } from '../utils/defaultData';
 
 const DB_NAME = 'CertificateManagerDB';
 const DB_VERSION = 2;
@@ -68,6 +68,9 @@ export async function getAllCertificates(userId?: string): Promise<CertificateRe
         const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
         return timeB - timeA;
       });
+      // Scrub any old "SAMPLE-0001"/"DEMO-0001" style sample values persisted before
+      // the form inputs were fixed to start blank.
+      records = records.map(stripLegacySampleValues);
       resolve(records);
     };
 
@@ -86,7 +89,8 @@ export async function getCertificateById(id: string): Promise<CertificateRecord 
     const request = store.get(id);
 
     request.onsuccess = () => {
-      resolve((request.result as CertificateRecord) || null);
+      const result = request.result as CertificateRecord | undefined;
+      resolve(result ? stripLegacySampleValues(result) : null);
     };
 
     request.onerror = () => {
