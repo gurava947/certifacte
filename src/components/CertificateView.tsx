@@ -349,8 +349,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       teluguH2.textContent = record.defaultData?.teluguHeading2 || initialDefaultData.teluguHeading2 || '';
     }
     if (serialEl) {
-      const prefix = record.defaultData?.serialNumberPrefix || 'APESD AE : ';
-      const serial = record.defaultData?.serialNumber || '0740323';
+      const prefix = record.defaultData?.serialNumberPrefix || '';
+      const serial = record.defaultData?.serialNumber || '';
       const label = document.createElement('label');
       label.className = 'APESD-text';
       label.textContent = prefix;
@@ -687,9 +687,9 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             style={getElementStyle('serialNumber')}
           >
             <label className="APESD-text">
-              {record.defaultData?.serialNumberPrefix || 'APESD AE : '}
+              {record.defaultData?.serialNumberPrefix || ''}
             </label>
-            {record.defaultData?.serialNumber || '0740323'}
+            {record.defaultData?.serialNumber || ''}
           </h1>
 
           <img

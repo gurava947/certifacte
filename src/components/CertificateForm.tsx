@@ -659,14 +659,15 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               <div className="flex gap-2">
                 <input
                   type="text"
-                  value={formData.defaultData.serialNumberPrefix || 'APESD AE : '}
+                  value={formData.defaultData.serialNumberPrefix || ''}
                   onChange={(e) => handleDefaultDataChange('serialNumberPrefix', e.target.value)}
+                  placeholder="APESD AE : "
                   className="gov-input w-32 text-sm font-mono text-slate-600"
                 />
                 <input
                   id="form-serial-no"
                   type="text"
-                  value={formData.defaultData.serialNumber || '0740323'}
+                  value={formData.defaultData.serialNumber || ''}
                   onChange={(e) => handleDefaultDataChange('serialNumber', e.target.value)}
                   placeholder="0740323"
                   className="gov-input flex-1 text-sm font-mono font-bold"
