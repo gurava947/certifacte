@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CertificateRecord, PrintSettings, ElementLayout } from '../types';
+import React, { useMemo, useRef, useState } from 'react';
+import { CertificateRecord, PrintSettings, ElementLayout, ApprovalCommentSubject, ApprovalComment, DefaultData } from '../types';
 import { defaultBorder, initialDefaultData, initialImages, initialSignatureData } from '../utils/defaultData';
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
@@ -8,6 +8,59 @@ import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
 
 function displayFieldValue(raw?: string): string {
   return (raw || '').replace(/^\s*:?\s*/, '').trim();
+}
+
+const hasValue = (value: unknown): boolean =>
+  value !== undefined && value !== null && String(value).trim() !== '';
+
+/** Builds the "Sri. <Name>, Age:<x>, Occupation: ..." description as plain JSX,
+ * mirroring exactly what the user typed in the form — no dual DOM-mutation copy. */
+function renderCertificateDescription(data?: ApprovalCommentSubject): React.ReactNode[] {
+  if (!data) return [];
+  const nodes: React.ReactNode[] = ['Sri. '];
+  if (hasValue(data.name)) nodes.push(<strong key="name">{data.name}</strong>);
+  nodes.push(', ');
+  if (hasValue(data.age)) nodes.push(<strong key="age">{`Age:${data.age}`}</strong>);
+  if (hasValue(data.occupation)) nodes.push(`, Occupation: ${data.occupation}`);
+  const location = [data.village, data.district, data.state].filter(hasValue).join(', ');
+  if (location) {
+    nodes.push(', ');
+    nodes.push(<strong key="location">{location}</strong>);
+  }
+  if (hasValue(data.reason)) nodes.push(`, ${data.reason}.`);
+  return nodes;
+}
+
+/** Builds the police "Approver comments" paragraph as plain JSX,
+ * mirroring exactly what the user typed in the form — no dual DOM-mutation copy. */
+function renderApprovalCommentText(data?: ApprovalComment, defaultData?: DefaultData): React.ReactNode[] {
+  if (!data) return [];
+  const addHighlighted = (value: unknown, key: string): React.ReactNode =>
+    hasValue(value) ? <strong key={key}>{String(value)}</strong> : null;
+
+  return [
+    'This is to certify that Sri ',
+    addHighlighted(data.approvalCommnetName, 'name'),
+    ', ',
+    addHighlighted(data.approvalCommnetAge, 'age'),
+    ` yrs, ${resolveKinshipPhrase(defaultData)}`,
+    addHighlighted(data.approvalCommnetFatherName, 'father'),
+    ', ',
+    addHighlighted(data.approvalCommnetDoorNumber, 'door'),
+    ', ',
+    addHighlighted(data.approvalCommnetVilage, 'village'),
+    ', ',
+    addHighlighted(data.approvalCommnetMandal, 'mandal'),
+    ', ',
+    addHighlighted(data.approvalCommnetDistic, 'district'),
+    ', is residing within the limits of ',
+    addHighlighted(data.approvalCommnetPoliceStation, 'station1'),
+    ' and he has not involved in any criminal cases and no cases pending against him, as per records available in ',
+    addHighlighted(data.approvalCommnetPoliceStation, 'station2'),
+    ' as on ',
+    addHighlighted(data.approvalCommnetDate, 'date'),
+    '.'
+  ];
 }
 
 export interface CertificateViewProps {
@@ -142,230 +195,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
     return style;
   };
-
-  // Safe DOM text & node updates matching the exact original structure
-  useEffect(() => {
-    if (!containerRef.current || !record) return;
-
-    const root = containerRef.current;
-
-    // 1. Update Government Headings
-    const governmentHeadingElement = root.querySelector('#governamentHeading');
-    const governmentDepartmentElement = root.querySelector('#governamentDepartment');
-    const policeVerificationHeadingElement = root.querySelector('#policeVereficationheading');
-    const certificateHeadingElement = root.querySelector('#certifacteHeading');
-    const issuedByHeadingElement = root.querySelector('#issuedByHeading');
-
-    if (governmentHeadingElement) {
-      governmentHeadingElement.textContent = record.defaultData?.governamentHeading || '';
-    }
-    if (governmentDepartmentElement) {
-      governmentDepartmentElement.textContent = record.defaultData?.governamentDepartment || '';
-    }
-    if (policeVerificationHeadingElement) {
-      policeVerificationHeadingElement.textContent = record.defaultData?.policeVereficationheading || '';
-    }
-    if (certificateHeadingElement) {
-      certificateHeadingElement.textContent = record.defaultData?.certifacteHeading || '';
-    }
-    if (issuedByHeadingElement) {
-      issuedByHeadingElement.textContent = record.defaultData?.issuedByHeading || '';
-    }
-
-    // 2. Update Application Details
-    const applicationNoElement = root.querySelector('#applicationNo');
-    const applicationDateElement = root.querySelector('#applicationDate');
-    const applicationImageElement = root.querySelector('#applicationImage') as HTMLImageElement | null;
-    const applicationNumberElement = root.querySelector('#applicationNumber');
-    const applicationdateElement = root.querySelector('#applicationdate');
-
-    if (applicationdateElement) {
-      applicationdateElement.textContent = record.userApllicationData?.applicationIssuedDateOfMonthYear || '';
-    }
-    if (applicationNoElement) {
-      applicationNoElement.textContent = displayFieldValue(record.userApllicationData?.applicationNo);
-    }
-    if (applicationDateElement) {
-      applicationDateElement.textContent = displayFieldValue(
-        record.userApllicationData?.applicationDateOfMonthYear
-      );
-    }
-    if (applicationImageElement) {
-      const manual = record.userApllicationData?.useManualBarcodeImage;
-      const payload = barcodePayloadFromApplication(
-        record.userApllicationData?.applicationNoBarCode || '',
-        record.userApllicationData?.applicationNo
-      );
-      const generated = payload ? generateBarcodeDataUrl(payload) : '';
-      const barcodeSrc = manual
-        ? record.userApllicationData?.barCodeImage || record.images?.barcode || initialImages.barcode
-        : generated || record.userApllicationData?.barCodeImage || record.images?.barcode || initialImages.barcode;
-      applicationImageElement.src = barcodeSrc;
-      applicationImageElement.alt = 'Barcode';
-    }
-    if (applicationNumberElement) {
-      applicationNumberElement.textContent = record.userApllicationData?.applicationNoBarCode || '';
-      applicationNumberElement.classList.add('applicationNumber');
-    }
-
-    // 3. Render Certificate Description safely using DocumentFragment
-    const certificateDescriptionElement = root.querySelector('#certificateDescription');
-    if (certificateDescriptionElement && record.approvalCommentSubject) {
-      const data = record.approvalCommentSubject;
-      const fragment = document.createDocumentFragment();
-
-      const addText = (text: unknown) => {
-        if (text !== undefined && text !== null && String(text).trim() !== '') {
-          fragment.appendChild(document.createTextNode(String(text)));
-        }
-      };
-
-      const addStrong = (text: unknown) => {
-        if (text !== undefined && text !== null && String(text).trim() !== '') {
-          const strongElement = document.createElement('strong');
-          strongElement.textContent = String(text);
-          fragment.appendChild(strongElement);
-        }
-      };
-
-      // Sri.
-      addText('Sri. ');
-      // Applicant Name
-      addStrong(data.name);
-      // Separator
-      addText(', ');
-      // Age
-      if (data.age !== undefined && data.age !== null && String(data.age).trim() !== '') {
-        addStrong(`Age:${data.age}`);
-      }
-      // Occupation
-      if (data.occupation) {
-        addText(`, Occupation: ${data.occupation}`);
-      }
-      // Location
-      const location = [data.village, data.district, data.state]
-        .filter(value => value !== undefined && value !== null && String(value).trim() !== '')
-        .join(', ');
-
-      if (location) {
-        addText(', ');
-        addStrong(location);
-      }
-      // Reason
-      if (data.reason) {
-        addText(`, ${data.reason}.`);
-      }
-
-      certificateDescriptionElement.replaceChildren(fragment);
-    }
-
-    // 4. Render Approval Comment safely using DocumentFragment
-    const approvalCommnetTextElement = root.querySelector('#approvalCommnetText');
-    if (approvalCommnetTextElement && record.approvalCommnet) {
-      const data = record.approvalCommnet;
-      const fragment = document.createDocumentFragment();
-
-      const addText = (text: unknown) => {
-        if (text === undefined || text === null || String(text).trim() === '') return;
-        fragment.appendChild(document.createTextNode(String(text)));
-      };
-
-      const addHighlighted = (value: unknown) => {
-        if (value === undefined || value === null || String(value).trim() === '') return;
-        const strongElement = document.createElement('strong');
-        strongElement.textContent = String(value);
-        fragment.appendChild(strongElement);
-      };
-
-      addText('This is to certify that Sri ');
-      addHighlighted(data.approvalCommnetName);
-      addText(', ');
-      addHighlighted(data.approvalCommnetAge);
-      addText(` yrs, ${resolveKinshipPhrase(record.defaultData)}`);
-      addHighlighted(data.approvalCommnetFatherName);
-      addText(', ');
-      addHighlighted(data.approvalCommnetDoorNumber);
-      addText(', ');
-      addHighlighted(data.approvalCommnetVilage);
-      addText(', ');
-      addHighlighted(data.approvalCommnetMandal);
-      addText(', ');
-      addHighlighted(data.approvalCommnetDistic);
-      addText(', is residing within the limits of ');
-      addHighlighted(data.approvalCommnetPoliceStation);
-      addText(' and he has not involved in any criminal cases and no cases pending against him, as per records available in ');
-      addHighlighted(data.approvalCommnetPoliceStation);
-      addText(' as on ');
-      addHighlighted(data.approvalCommnetDate);
-      addText('.');
-
-      approvalCommnetTextElement.replaceChildren(fragment);
-    }
-
-    // 5. Update Dynamic Signature & Designation
-    const sigImgElement = root.querySelector('.sing') as HTMLImageElement | null;
-    const certLabelElement = root.querySelector('.sing-conatiner > p:first-child');
-    const sigNameElement = root.querySelector('.sing-conatiner .text:not(.possion)');
-    const sigDesigElement = root.querySelector('.sing-conatiner .text.possion');
-
-    if (sigImgElement) {
-      sigImgElement.src =
-        record.signatureData?.signatureImage ||
-        record.images?.signature ||
-        initialSignatureData.signatureImage;
-      sigImgElement.alt = 'Signature';
-    }
-    if (certLabelElement) {
-      certLabelElement.textContent = record.signatureData?.certifiedByLabel || initialSignatureData.certifiedByLabel;
-    }
-    const namePrefix =
-      record.signatureData?.signatureNamePrefix || initialSignatureData.signatureNamePrefix || 'Name:';
-    const desigPrefix =
-      record.signatureData?.signatureDesignationPrefix ||
-      initialSignatureData.signatureDesignationPrefix ||
-      'Designation:';
-    if (sigNameElement) {
-      sigNameElement.textContent = `${namePrefix} ${record.signatureData?.signatureName || initialSignatureData.signatureName}`;
-    }
-    if (sigDesigElement) {
-      sigDesigElement.textContent = `${desigPrefix} ${record.signatureData?.signatureDesignation || initialSignatureData.signatureDesignation}`;
-    }
-
-    const approverHeading = root.querySelector('.Approver-text');
-    if (approverHeading) {
-      approverHeading.textContent =
-        record.defaultData?.approverCommentsHeading || 'Approver comments';
-    }
-
-    // 6. Update Dynamic Telugu Headings & Serial Number
-    const teluguH1 = root.querySelector('.heading-telugu.telugu-green');
-    const teluguH2 = root.querySelector('.heading-telugu.telugu-black');
-    const serialEl = root.querySelector('#seralNumber');
-
-    if (teluguH1) {
-      teluguH1.textContent = record.defaultData?.teluguHeading1 || initialDefaultData.teluguHeading1 || '';
-    }
-    if (teluguH2) {
-      teluguH2.textContent = record.defaultData?.teluguHeading2 || initialDefaultData.teluguHeading2 || '';
-    }
-    if (serialEl) {
-      const prefix = record.defaultData?.serialNumberPrefix || '';
-      const serial = record.defaultData?.serialNumber || '';
-      const label = document.createElement('label');
-      label.className = 'APESD-text';
-      label.textContent = prefix;
-      serialEl.replaceChildren(label, document.createTextNode(serial));
-    }
-
-    // 7. Update Note
-    const noteP = root.querySelector('.note-background p');
-    if (noteP) {
-      const noteLabel = document.createElement('label');
-      noteLabel.textContent = record.defaultData?.noteLabel || 'Note';
-      const noteText = record.defaultData?.noteText || 'Demo only. This document is not digitally signed, cannot be officially verified, and must not be used as a government record.';
-      noteP.replaceChildren(noteLabel, document.createTextNode(` : ${noteText}`));
-    }
-  }, [record]);
 
   const barcodeSrc = useMemo(() => {
     const app = record.userApllicationData;
@@ -830,7 +659,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               className={`certificateDescription-conatiner ${getInteractiveProps('certificateDescription').className || ''}`}
               style={getElementStyle('certificateDescription')}
             >
-              <p id="certificateDescription"></p>
+              <p id="certificateDescription">{renderCertificateDescription(record.approvalCommentSubject)}</p>
             </div>
 
             {/* Approver Comments */}
@@ -847,7 +676,9 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 id="approvalCommnetText"
                 className={getInteractiveProps('approvalCommnetText').className}
                 style={getElementStyle('approvalCommnetText')}
-              ></p>
+              >
+                {renderApprovalCommentText(record.approvalCommnet, record.defaultData)}
+              </p>
             </div>
 
             {/* Police Officer Signature & Designation */}
