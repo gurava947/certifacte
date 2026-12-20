@@ -661,6 +661,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   type="text"
                   value={formData.defaultData.serialNumberPrefix || ''}
                   onChange={(e) => handleDefaultDataChange('serialNumberPrefix', e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   placeholder="APESD AE : "
                   className="gov-input w-32 text-sm font-mono text-slate-600"
                 />
@@ -669,6 +670,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   type="text"
                   value={formData.defaultData.serialNumber || ''}
                   onChange={(e) => handleDefaultDataChange('serialNumber', e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   placeholder="0740323"
                   className="gov-input flex-1 text-sm font-mono font-bold"
                 />
@@ -762,7 +764,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 type="text"
                 value={formData.userApllicationData.applicationNo}
                 onChange={(e) => handleApplicationDataChange('applicationNo', e.target.value)}
-                placeholder="DEMO-0001"
+                onFocus={(e) => e.target.select()}
+                placeholder="Enter application number"
                 className="w-full px-3 py-2 text-sm gov-input font-mono"
               />
             </div>
@@ -804,6 +807,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 type="text"
                 value={formData.userApllicationData.applicationNoBarCode}
                 onChange={(e) => handleApplicationDataChange('applicationNoBarCode', e.target.value)}
+                onFocus={(e) => e.target.select()}
                 placeholder="1228989699889"
                 className="w-full px-3 py-2 text-sm gov-input font-mono"
               />

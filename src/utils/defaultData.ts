@@ -34,11 +34,14 @@ export const initialDefaultData: DefaultData = {
 };
 
 export const initialUserApplicationData: UserApplicationData = {
-  applicationNo: 'DEMO-0001',
+  // applicationNo / applicationNoBarCode intentionally blank — no "DEMO-0001" /
+  // "SAMPLE-0001" style placeholder text, so new/sample records never ship with
+  // a leftover sample value that the user has to type over.
+  applicationNo: '',
   applicationDateOfMonthYear: '01/01/2026',
   applicationName: 'Demo Applicant',
   barCodeImage: '',
-  applicationNoBarCode: 'DEMO-0001',
+  applicationNoBarCode: '',
   applicationIssuedDateOfMonthYear: '01/01/2026',
   useManualBarcodeImage: false
 };
