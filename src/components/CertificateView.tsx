@@ -734,13 +734,14 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             </p>
           </div>
         </div>
-        {/* Hidden while editing on screen (see index.css); Print and PDF always carry it. */}
+        {/* Hidden during editing and excluded from print/PDF output. */}
         <div
           aria-hidden="true"
           className={`sample-mark ${isPrintPreview || exportMode ? 'sample-mark--output' : ''}`}
           style={{
             position: 'absolute', inset: 0, zIndex: 50, pointerEvents: 'none',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'
+            display: exportMode ? 'none' : 'flex',
+            alignItems: 'center', justifyContent: 'center', overflow: 'hidden'
           }}
         >
           <span style={{ transform: 'rotate(-35deg)', fontSize: 210, fontWeight: 900, letterSpacing: 12, color: 'rgba(220, 38, 38, 0.22)' }}>
