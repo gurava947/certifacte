@@ -10,6 +10,64 @@ function displayFieldValue(raw?: string): string {
   return (raw || '').replace(/^\s*:?\s*/, '').trim();
 }
 
+/** Builds the seamlessly-tileable "AP Police security-paper" edge: a thin
+ * straight pen-stroke line sitting right at the true page edge, plus a
+ * second, slightly irregular hand-sketched spiky zigzag line running a few
+ * pixels further inward, both baked into one inline SVG data-URI tile so the
+ * pair can be tinted to any user-chosen color and tiled via plain CSS
+ * background-image — no gradients/clip-path involved, safe for canvas export.
+ * `orientation` picks whether the pair runs along the x-axis (top/bottom
+ * edges) or the y-axis (left/right edges). `mirror` flips which side of the
+ * strip the outer line sits on, so background layers anchored to the
+ * opposite corner (bottom/right edges) still land the outer line flush with
+ * the true page edge instead of flush with the content side. The tile
+ * starts and ends each path on the shared baseline so it repeats without a
+ * visible seam. */
+function buildWaveTileDataUri(orientation: 'h' | 'v', color: string, bandSize: number, mirror = false): string {
+  const thickness = bandSize;
+  const strokeWidth = Math.max(1, Math.min(1.8, thickness / 10));
+  const reflect = (value: number) => (mirror ? thickness - value : value);
+  // The outer line sits close to the true edge (tile offset 0, or flipped to
+  // the opposite side when mirrored); the jagged line's baseline sits
+  // further inward, toward the certificate content.
+  const outerOffset = reflect(Math.max(1.5, thickness * 0.16));
+  const baseline = reflect(thickness * 0.66);
+  const amp = thickness * 0.3 * (mirror ? -1 : 1);
+  // Irregular (non-perfectly-periodic) peak heights, mimicking a hand-drawn
+  // pen stroke rather than a mechanical, uniform sawtooth.
+  const peakFactors = [0.5, 1, 0.3, 0.85, 0.4, 1, 0.3, 0.75];
+  const toothWidth = Math.max(5, Math.round(thickness * 0.55));
+  const unitCount = peakFactors.length;
+  const tileLength = toothWidth * unitCount * 2;
+
+  const zigzagPoints: string[] = [];
+  for (let i = 0; i < unitCount; i++) {
+    const troughPos = i * toothWidth * 2;
+    const peakPos = troughPos + toothWidth;
+    const peakLevel = baseline - amp * peakFactors[i];
+    if (orientation === 'h') {
+      zigzagPoints.push(`${troughPos},${baseline.toFixed(1)}`, `${peakPos},${peakLevel.toFixed(1)}`);
+    } else {
+      zigzagPoints.push(`${baseline.toFixed(1)},${troughPos}`, `${peakLevel.toFixed(1)},${peakPos}`);
+    }
+  }
+  zigzagPoints.push(orientation === 'h' ? `${tileLength},${baseline.toFixed(1)}` : `${baseline.toFixed(1)},${tileLength}`);
+  const zigzagPath = `M${zigzagPoints.join(' L')}`;
+  const outerPath =
+    orientation === 'h'
+      ? `M0,${outerOffset} L${tileLength},${outerOffset}`
+      : `M${outerOffset},0 L${outerOffset},${tileLength}`;
+
+  const width = orientation === 'h' ? tileLength : thickness;
+  const height = orientation === 'h' ? thickness : tileLength;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>` +
+    `<path d='${outerPath}' fill='none' stroke='${color}' stroke-width='${strokeWidth}' stroke-linecap='round'/>` +
+    `<path d='${zigzagPath}' fill='none' stroke='${color}' stroke-width='${strokeWidth}' stroke-linecap='round' stroke-linejoin='round'/>` +
+    `</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const hasValue = (value: unknown): boolean =>
   value !== undefined && value !== null && String(value).trim() !== '';
 
@@ -331,14 +389,44 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       customBgStyle.background = 'radial-gradient(ellipse at center, #fffdf8 0%, #f7f3e8 100%)';
     } else if (theme.id === 'modern') {
       customBgStyle.background = '#ffffff';
+    } else if (theme.id === 'emblem') {
+      // National Emblem style: faint central seal watermark on cream paper
+      customBgStyle.background =
+        'radial-gradient(circle at 50% 42%, rgba(19, 136, 8, 0.08) 0 17%, rgba(15, 76, 129, 0.05) 17% 18.5%, transparent 19%), ' +
+        'linear-gradient(180deg, #fffdf6 0%, #fbf6e8 100%)';
+    } else if (theme.id === 'tricolor') {
+      // Indian tricolor accent strips along the top and bottom edges
+      customBgStyle.background =
+        'linear-gradient(180deg, #ff9933 0 5px, #ffffff 5px calc(100% - 5px), #138808 calc(100% - 5px) 100%)';
+    } else if (theme.id === 'revenue') {
+      // Revenue / land-records department green-tinted parchment
+      customBgStyle.background = 'radial-gradient(ellipse at center, #f6f8f1 0%, #e8efdd 100%)';
+    } else if (theme.id === 'khadi') {
+      // Khadi handloom cloth weave texture
+      customBgStyle.background =
+        'repeating-linear-gradient(45deg, rgba(120, 100, 70, 0.05) 0 2px, transparent 2px 6px), ' +
+        'repeating-linear-gradient(-45deg, rgba(120, 100, 70, 0.05) 0 2px, transparent 2px 6px), ' +
+        '#f8f4ea';
+    } else if (theme.id === 'legal') {
+      // Judicial / legal affidavit ruled paper with a red margin rule
+      customBgStyle.background =
+        'repeating-linear-gradient(0deg, transparent 0 34px, rgba(30, 64, 128, 0.08) 34px 35px), ' +
+        'linear-gradient(90deg, rgba(220, 38, 38, 0.12) 0 2px, transparent 2px 3px), ' +
+        '#fdfdfb';
     }
   }
 
   // Compute custom border styles if customized
   const customBorderStyle: React.CSSProperties = {};
   const isCustomBorder = border && border.style !== 'default';
+  const DECORATIVE_BORDER_STYLES = ['floral', 'scalloped', 'beaded', 'rope', 'zigzag', 'corner-bloom'];
+  const isDecorativeBorder = DECORATIVE_BORDER_STYLES.includes(border.style);
 
   if (isCustomBorder) {
+    // Radius & opacity are manually adjustable regardless of which border style is active.
+    customBorderStyle.borderRadius = `${border.radius ?? 0}px`;
+    customBorderStyle.opacity = border.opacity ?? 1;
+
     if (border.style === 'double') {
       customBorderStyle.border = `${border.width * 2}px double ${border.color}`;
     } else if (border.style === 'classic') {
@@ -350,8 +438,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       customBorderStyle.border = `${border.width}px dashed ${border.color}`;
     } else if (border.style === 'custom') {
       customBorderStyle.border = `${border.width}px solid ${border.color}`;
-      customBorderStyle.borderRadius = `${border.radius}px`;
-      customBorderStyle.opacity = border.opacity;
     } else if (border.style === 'triple') {
       customBorderStyle.border = `${border.width}px solid ${border.color}`;
       customBorderStyle.boxShadow = `inset 0 0 0 3px #fff, inset 0 0 0 5px ${border.color}, inset 0 0 0 8px #fff, inset 0 0 0 10px ${border.color}`;
@@ -364,8 +450,53 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       customBorderStyle.padding = '2px';
       customBorderStyle.outline = `1px solid ${border.color}`;
       customBorderStyle.outlineOffset = '4px';
+    } else if (isDecorativeBorder) {
+      // Ornamental styles: a thin solid inner line plus a patterned band/medallion
+      // drawn in CSS via ::before/::after (see .decorative-border--* in index.css),
+      // all tinted from the single user-chosen border color.
+      const bandSize = Math.max(border.width * 4, 14);
+      (customBorderStyle as Record<string, string>)['--deco-color'] = border.color;
+      (customBorderStyle as Record<string, string>)['--deco-band'] = `${bandSize}px`;
+      (customBorderStyle as Record<string, string>)['--sf-radius'] = `${border.radius ?? 0}px`;
+      if (border.style === 'zigzag') {
+        // Exact match for the AP Police-style security-paper border: a thin
+        // straight pen-stroke line right at the page edge plus a second,
+        // irregular hand-sketched spiky zigzag line just inside it. Both
+        // lines are baked into the one tileable SVG strip below, so the
+        // element's own CSS border is left off to avoid a third stray line.
+        // The background layers for the bottom/right edges are anchored to
+        // the opposite corner, so they need a mirrored tile to keep the
+        // outer line flush with the true page edge on every side.
+        customBorderStyle.border = 'none';
+        (customBorderStyle as Record<string, string>)['--deco-wave-h'] =
+          `url("${buildWaveTileDataUri('h', border.color, bandSize, false)}")`;
+        (customBorderStyle as Record<string, string>)['--deco-wave-h-rev'] =
+          `url("${buildWaveTileDataUri('h', border.color, bandSize, true)}")`;
+        (customBorderStyle as Record<string, string>)['--deco-wave-v'] =
+          `url("${buildWaveTileDataUri('v', border.color, bandSize, false)}")`;
+        (customBorderStyle as Record<string, string>)['--deco-wave-v-rev'] =
+          `url("${buildWaveTileDataUri('v', border.color, bandSize, true)}")`;
+      } else {
+        customBorderStyle.border = `${Math.max(border.width, 1)}px solid ${border.color}`;
+      }
     }
   }
+
+  // Optional secondary frame drawn inside the main border, independently customizable
+  const innerFrame = border.innerFrame;
+  const outerFrameInset = border.style === 'default' ? (border.frameInset ?? 20) : 20;
+  const innerFrameStyle: React.CSSProperties | null =
+    innerFrame && innerFrame.enabled
+      ? {
+          position: 'absolute',
+          inset: `${outerFrameInset + (border.width ?? 2) + (innerFrame.offset ?? 10)}px`,
+          border: `${innerFrame.width}px ${innerFrame.style} ${innerFrame.color}`,
+          opacity: innerFrame.opacity,
+          pointerEvents: 'none',
+          zIndex: 2,
+          boxSizing: 'border-box'
+        }
+      : null;
 
   const barcodeImg = barcodeSrc;
   // Own image for that position, else the shared ornament, else the built-in one.
@@ -458,11 +589,14 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           />
         ) : (
           <div
-            className={`security-frame ${isCustomBorder ? 'custom-border-applied' : ''} ${hideCornerOrnaments ? 'no-corner-ornaments' : ''}`}
+            className={`security-frame ${isCustomBorder ? 'custom-border-applied' : ''} ${hideCornerOrnaments ? 'no-corner-ornaments' : ''} ${isDecorativeBorder ? `decorative-border decorative-border--${border.style}` : ''}`}
             aria-hidden="true"
             style={isCustomBorder ? customBorderStyle : securityFrameVars}
           ></div>
         )}
+
+        {/* Optional inner decorative frame, nested inside the main border */}
+        {innerFrameStyle && <div className="security-frame-inner" aria-hidden="true" style={innerFrameStyle}></div>}
 
         {/* Paper Grain Background */}
         <div

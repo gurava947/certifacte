@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { CertificateRecord, ThemeSettings, BorderSettings, ThemeStyle, BorderStyleType } from '../types';
+import { CertificateRecord, ThemeSettings, BorderSettings, ThemeStyle, BorderStyleType, InnerFrameStyle } from '../types';
 import { defaultTheme, defaultBorder } from '../utils/defaultData';
 import { BORDER_PRESETS } from '../utils/borderPresets';
 import { Palette, Frame, RotateCcw, Upload, Check, Sliders, Image as ImageIcon } from 'lucide-react';
@@ -26,6 +26,11 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
     let name = 'Official AP Security Paper';
     if (id === 'classic') name = 'Classic Parchment';
     if (id === 'modern') name = 'Modern Administrative';
+    if (id === 'emblem') name = 'National Emblem Watermark';
+    if (id === 'tricolor') name = 'Tricolor Official';
+    if (id === 'revenue') name = 'Revenue Department Parchment';
+    if (id === 'khadi') name = 'Khadi Weave Texture';
+    if (id === 'legal') name = 'Legal / Judicial Ruled Paper';
     if (id === 'custom') name = 'Custom Background';
 
     onUpdateTheme({
@@ -127,11 +132,16 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
             </div>
 
             {/* Theme Selector Pills */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
                 { id: 'default', label: 'Default AP', desc: 'Security Paper' },
                 { id: 'classic', label: 'Classic', desc: 'Parchment' },
                 { id: 'modern', label: 'Modern', desc: 'Clean White' },
+                { id: 'emblem', label: 'National Emblem', desc: 'Seal Watermark' },
+                { id: 'tricolor', label: 'Tricolor Official', desc: 'Saffron-White-Green' },
+                { id: 'revenue', label: 'Revenue Dept', desc: 'Land Record Parchment' },
+                { id: 'khadi', label: 'Khadi Weave', desc: 'Handloom Texture' },
+                { id: 'legal', label: 'Legal / Judicial', desc: 'Ruled Affidavit Paper' },
                 { id: 'custom', label: 'Custom', desc: 'Upload' }
               ].map((t) => (
                 <button
@@ -309,6 +319,38 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                   />
                   Show corner seal ornaments
                 </label>
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <label htmlFor="preset-radius-input">Frame corner radius</label>
+                    <span className="font-mono">{border.radius ?? 0}px</span>
+                  </div>
+                  <input
+                    id="preset-radius-input"
+                    type="range"
+                    min="0"
+                    max="40"
+                    step="2"
+                    value={border.radius ?? 0}
+                    onChange={(e) => onUpdateBorder({ ...border, radius: Number(e.target.value) })}
+                    className="w-full cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <label htmlFor="preset-opacity-input">Overall frame opacity</label>
+                    <span className="font-mono">{Math.round((border.opacity ?? 1) * 100)}%</span>
+                  </div>
+                  <input
+                    id="preset-opacity-input"
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.05"
+                    value={border.opacity ?? 1}
+                    onChange={(e) => onUpdateBorder({ ...border, opacity: Number(e.target.value) })}
+                    className="w-full cursor-pointer"
+                  />
+                </div>
               </div>
             )}
 
@@ -325,7 +367,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                 { id: 'ridge', label: 'Ridge' },
                 { id: 'triple', label: 'Triple Line' },
                 { id: 'stamp', label: 'Stamp Frame' },
-                { id: 'custom', label: 'Custom Radius' }
+                { id: 'custom', label: 'Custom Solid' }
               ].map((b) => (
                 <button
                   key={b.id}
@@ -341,6 +383,37 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                   {b.label}
                 </button>
               ))}
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-slate-700 mb-2">
+                Decorative / ornamental borders <span className="font-normal text-slate-400">(fully custom color)</span>
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                {[
+                  { id: 'zigzag', label: 'Wavy Police-Paper Edge', desc: 'Smooth hand-drawn ripple outline (AP Police watermark style)' },
+                  { id: 'scalloped', label: 'Scalloped Lace', desc: 'Rounded lace-edge scallops' },
+                  { id: 'floral', label: 'Floral Garland', desc: 'Small flower clusters along edges' },
+                  { id: 'beaded', label: 'Beaded Trim', desc: 'Evenly spaced bead dots' },
+                  { id: 'rope', label: 'Twisted Rope', desc: 'Two-tone diagonal rope twist' },
+                  { id: 'corner-bloom', label: 'Corner Bloom', desc: 'Flower medallions at corners only' }
+                ].map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    id={`border-btn-${b.id}`}
+                    onClick={() => handleBorderStyleChange(b.id as BorderStyleType)}
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                      border.style === b.id
+                        ? 'gov-tile-option is-selected'
+                        : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{b.label}</div>
+                    <div className="text-[10px] font-normal text-slate-500 mt-0.5">{b.desc}</div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Border Customization Controls */}
@@ -387,27 +460,179 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
                   </div>
                 </div>
 
-                {/* Radius Control */}
-                {border.style === 'custom' && (
+                {/* Radius Control — now applies to every CSS border style, not only "custom" */}
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <label htmlFor="border-radius-input">Corner Radius</label>
+                    <span className="font-mono text-slate-800">{border.radius ?? 0} px</span>
+                  </div>
+                  <input
+                    id="border-radius-input"
+                    type="range"
+                    min="0"
+                    max="40"
+                    step="2"
+                    value={border.radius ?? 0}
+                    onChange={(e) => onUpdateBorder({ ...border, radius: Number(e.target.value) })}
+                    className="w-full cursor-pointer"
+                  />
+                </div>
+
+                {/* Opacity Control */}
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <label htmlFor="border-opacity-input">Border Opacity</label>
+                    <span className="font-mono text-slate-800">{Math.round((border.opacity ?? 1) * 100)}%</span>
+                  </div>
+                  <input
+                    id="border-opacity-input"
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.05"
+                    value={border.opacity ?? 1}
+                    onChange={(e) => onUpdateBorder({ ...border, opacity: Number(e.target.value) })}
+                    className="w-full cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Inner Decorative Frame: an independently customizable second border nested inside the main one */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={border.innerFrame?.enabled ?? false}
+                  onChange={(e) =>
+                    onUpdateBorder({
+                      ...border,
+                      innerFrame: {
+                        enabled: e.target.checked,
+                        style: border.innerFrame?.style ?? 'solid',
+                        width: border.innerFrame?.width ?? 1,
+                        color: border.innerFrame?.color ?? '#138808',
+                        opacity: border.innerFrame?.opacity ?? 0.6,
+                        offset: border.innerFrame?.offset ?? 10
+                      }
+                    })
+                  }
+                  className="rounded border-slate-300 gov-icon-application"
+                />
+                Add inner decorative frame (nested inside the main border)
+              </label>
+
+              {border.innerFrame?.enabled && (
+                <div className="space-y-4 animate-in fade-in duration-150">
+                  <div>
+                    <label htmlFor="inner-frame-style-select" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Inner Frame Line Style
+                    </label>
+                    <select
+                      id="inner-frame-style-select"
+                      value={border.innerFrame.style}
+                      onChange={(e) =>
+                        onUpdateBorder({
+                          ...border,
+                          innerFrame: { ...border.innerFrame!, style: e.target.value as InnerFrameStyle }
+                        })
+                      }
+                      className="gov-input w-full text-xs"
+                    >
+                      <option value="solid">Solid</option>
+                      <option value="double">Double</option>
+                      <option value="dashed">Dashed</option>
+                      <option value="dotted">Dotted</option>
+                      <option value="groove">Groove</option>
+                      <option value="ridge">Ridge</option>
+                    </select>
+                  </div>
+
                   <div>
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
-                      <label htmlFor="border-radius-input">Corner Radius</label>
-                      <span className="font-mono text-slate-800">{border.radius} px</span>
+                      <label htmlFor="inner-frame-width-input">Inner Frame Width</label>
+                      <span className="font-mono text-slate-800">{border.innerFrame.width} px</span>
                     </div>
                     <input
-                      id="border-radius-input"
+                      id="inner-frame-width-input"
                       type="range"
-                      min="0"
-                      max="24"
-                      step="2"
-                      value={border.radius}
-                      onChange={(e) => onUpdateBorder({ ...border, radius: Number(e.target.value) })}
+                      min="1"
+                      max="8"
+                      step="1"
+                      value={border.innerFrame.width}
+                      onChange={(e) =>
+                        onUpdateBorder({ ...border, innerFrame: { ...border.innerFrame!, width: Number(e.target.value) } })
+                      }
                       className="w-full cursor-pointer"
                     />
                   </div>
-                )}
-              </div>
-            )}
+
+                  <div>
+                    <label htmlFor="inner-frame-color-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Inner Frame Color
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="inner-frame-color-input"
+                        type="color"
+                        value={border.innerFrame.color.startsWith('#') ? border.innerFrame.color : '#138808'}
+                        onChange={(e) =>
+                          onUpdateBorder({ ...border, innerFrame: { ...border.innerFrame!, color: e.target.value } })
+                        }
+                        className="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5"
+                      />
+                      <input
+                        type="text"
+                        value={border.innerFrame.color}
+                        onChange={(e) =>
+                          onUpdateBorder({ ...border, innerFrame: { ...border.innerFrame!, color: e.target.value } })
+                        }
+                        placeholder="#138808 or rgba(...)"
+                        className="gov-input flex-1 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label htmlFor="inner-frame-offset-input">Gap from outer frame</label>
+                      <span className="font-mono text-slate-800">{border.innerFrame.offset} px</span>
+                    </div>
+                    <input
+                      id="inner-frame-offset-input"
+                      type="range"
+                      min="2"
+                      max="30"
+                      step="1"
+                      value={border.innerFrame.offset}
+                      onChange={(e) =>
+                        onUpdateBorder({ ...border, innerFrame: { ...border.innerFrame!, offset: Number(e.target.value) } })
+                      }
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                      <label htmlFor="inner-frame-opacity-input">Inner Frame Opacity</label>
+                      <span className="font-mono text-slate-800">{Math.round(border.innerFrame.opacity * 100)}%</span>
+                    </div>
+                    <input
+                      id="inner-frame-opacity-input"
+                      type="range"
+                      min="0.1"
+                      max="1"
+                      step="0.05"
+                      value={border.innerFrame.opacity}
+                      onChange={(e) =>
+                        onUpdateBorder({ ...border, innerFrame: { ...border.innerFrame!, opacity: Number(e.target.value) } })
+                      }
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

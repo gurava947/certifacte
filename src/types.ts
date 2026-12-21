@@ -79,7 +79,16 @@ export interface CertificateImages {
   footerBadge: string;
 }
 
-export type ThemeStyle = 'default' | 'classic' | 'modern' | 'custom';
+export type ThemeStyle =
+  | 'default'
+  | 'classic'
+  | 'modern'
+  | 'emblem'
+  | 'tricolor'
+  | 'revenue'
+  | 'khadi'
+  | 'legal'
+  | 'custom';
 
 export interface ThemeSettings {
   id: ThemeStyle;
@@ -101,7 +110,25 @@ export type BorderStyleType =
   | 'triple'
   | 'dotted'
   | 'ridge'
-  | 'stamp';
+  | 'stamp'
+  | 'floral'
+  | 'scalloped'
+  | 'beaded'
+  | 'rope'
+  | 'zigzag'
+  | 'corner-bloom';
+
+export type InnerFrameStyle = 'solid' | 'double' | 'dashed' | 'dotted' | 'groove' | 'ridge';
+
+export interface InnerFrameSettings {
+  enabled: boolean;
+  style: InnerFrameStyle;
+  width: number; // in px
+  color: string;
+  opacity: number; // 0 to 1
+  /** Gap in px between the outer frame and this inner frame */
+  offset: number;
+}
 
 export interface BorderSettings {
   style: BorderStyleType;
@@ -116,6 +143,8 @@ export interface BorderSettings {
   bandOpacity?: number;
   cornerOpacity?: number;
   showCornerOrnaments?: boolean;
+  /** Optional secondary border drawn inside the main frame, independently customizable */
+  innerFrame?: InnerFrameSettings;
 }
 
 export interface ElementLayout {

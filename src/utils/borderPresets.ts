@@ -100,6 +100,8 @@ export function borderVarsFromSettings(border: BorderSettings): Record<string, s
     '--sf-corner-opacity': String(cornerOpacity),
     '--sf-corner-color': CORNER_BY_PRESET[presetId] || CORNER_BY_PRESET['ap-official'],
     '--sf-band-image-h': `repeating-linear-gradient(90deg, ${bandStops})`,
-    '--sf-band-image-v': `repeating-linear-gradient(180deg, ${bandStops})`
+    '--sf-band-image-v': `repeating-linear-gradient(180deg, ${bandStops})`,
+    '--sf-radius': `${border.radius ?? 0}px`,
+    '--sf-opacity': String(border.opacity ?? 1)
   };
 }

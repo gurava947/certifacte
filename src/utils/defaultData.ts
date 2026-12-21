@@ -117,7 +117,15 @@ export const defaultBorder: BorderSettings = {
   frameInset: 20,
   bandOpacity: 0.82,
   cornerOpacity: 0.72,
-  showCornerOrnaments: true
+  showCornerOrnaments: true,
+  innerFrame: {
+    enabled: false,
+    style: 'solid',
+    width: 1,
+    color: '#138808',
+    opacity: 0.6,
+    offset: 10
+  }
 };
 
 export const defaultPrintSettings: PrintSettings = {
