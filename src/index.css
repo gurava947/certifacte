@@ -720,7 +720,7 @@ body {
 /* Application No / Date — fixed label width, colons align (matches pasted sample) */
 .application-details-table {
     display: grid;
-    grid-template-columns: 10.75rem 14px 1fr;
+    grid-template-columns: max-content 14px max-content;
     column-gap: 2px;
     row-gap: 4px;
     align-items: baseline;
@@ -731,7 +731,7 @@ body {
     font-size: 14px;
     font-weight: 900;
     color: #111827;
-    text-align: right;
+    text-align: left;
     padding-right: 4px;
 }
 
@@ -868,7 +868,11 @@ body {
 }
 
 .andhraPradesh-police-logo {
-    height: 145px;
+    display: block;
+    margin: 6px auto 30px;
+    max-height: 80px; /* older saved layouts still say 145px */
+    max-width: 80px;
+    height: 80px;
     width: auto;
     object-fit: contain;
     z-index: 5;
@@ -931,18 +935,6 @@ body {
     flex: 0 0 auto;
     margin-left: auto;
     align-self: flex-start;
-}
-
-@media (max-width: 720px) {
-    .governament-application-conatiner {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .governament-application-conatiner > div:last-child {
-        margin-left: 0;
-        align-items: center;
-    }
 }
 
 .application-text {
@@ -1385,3 +1377,25 @@ div#root:nth-of-type(1) > div#app-root:nth-of-type(1) > main:nth-of-type(1) > di
     transition: transform 0.1s ease-out;
     transform-origin: center center;
 }
+
+/* .gov-btn sets display and so overrides Tailwind's `hidden`; re-apply the header breakpoints. */
+@media (max-width: 1279.98px) {
+  .gov-portal-header .gov-btn.xl\:inline-flex { display: none; }
+}
+@media (min-width: 1280px) {
+  .gov-portal-header .gov-btn.xl\:hidden { display: none; }
+}
+@media (max-width: 639.98px) {
+  .gov-portal-header .gov-btn.sm\:inline-flex { display: none; }
+}
+
+@media screen {
+  .certificate:not(.certificate--export) .sample-mark:not(.sample-mark--output) { display: none !important; }
+}
+
+/* .logos-conatiner-symboles sets position: relative and was lifting the footer off the bottom edge. */
+.certificate .logos-conatiner-symboles.esd-posstion { position: absolute; }
+
+/* Spread the body down the A4 page so no large blank is left above the footer. */
+.certificate #main-conatiner { gap: 46px; }
+.certificate .inspetor-sing-conatiner { margin-top: 36px; }

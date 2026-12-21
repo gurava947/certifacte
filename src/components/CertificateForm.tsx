@@ -17,6 +17,7 @@ import {
   createBlankRecord,
   stripLegacySampleValues
 } from '../utils/defaultData';
+import { CommonFields, applyCommonField, applyCommonDate } from './CommonFields';
 import { saveDraft, getDraft, deleteDraft } from '../db/indexedDB';
 import {
   Eye,
@@ -213,7 +214,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       if (field === 'applicationDateOfMonthYear' && typeof value === 'string') {
         const dateVal = value.replace(/^\s*:?\s*/, '').trim();
         app.applicationDateOfMonthYear = dateVal;
-        app.applicationIssuedDateOfMonthYear = dateVal;
       }
       if (field === 'applicationNoBarCode' && typeof value === 'string') {
         app.applicationNoBarCode = value.replace(/\s+/g, '').trim();
@@ -221,6 +221,11 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
       return { ...prev, userApllicationData: app };
     });
+  };
+
+  const handleCommonChange = (field: keyof ApprovalCommentSubject, value: string) => {
+    setIsDirty(true);
+    setFormData((prev) => applyCommonField(prev, field, value));
   };
 
   const handleSubjectChange = (field: keyof ApprovalCommentSubject, value: string | number) => {
@@ -305,26 +310,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
     } catch (err) {
       console.error('Failed to discard draft:', err);
     }
-  };
-
-  // Auto-sync subject details to approver comments for user convenience
-  const handleSyncToApprover = () => {
-    setIsDirty(true);
-    const sub = formData.approvalCommentSubject;
-    const app = formData.userApllicationData;
-    setFormData((prev) => ({
-      ...prev,
-      approvalCommnet: {
-        ...prev.approvalCommnet,
-        approvalCommnetName: sub.name || prev.approvalCommnet.approvalCommnetName,
-        approvalCommnetAge: sub.age ? `Age-${sub.age}` : prev.approvalCommnet.approvalCommnetAge,
-        approvalCommnetVilage: sub.village || prev.approvalCommnet.approvalCommnetVilage,
-        approvalCommnetMandal: sub.village ? `${sub.village}, Mandal` : prev.approvalCommnet.approvalCommnetMandal,
-        approvalCommnetDistic: sub.district ? `${sub.district} District` : prev.approvalCommnet.approvalCommnetDistic,
-        approvalCommnetState: sub.state || prev.approvalCommnet.approvalCommnetState,
-        approvalCommnetDate: app.applicationIssuedDateOfMonthYear || prev.approvalCommnet.approvalCommnetDate
-      }
-    }));
   };
 
   // Helper to load standard sample template data
@@ -527,15 +512,18 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               Load Sample
             </button>
 
-            <button type="button" id="sync-approver-btn" onClick={handleSyncToApprover} className="gov-btn gov-btn--primary">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Sync Subject
-            </button>
           </div>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        <CommonFields record={formData} onChange={handleCommonChange}
+          onDateChange={(value) => {
+            setIsDirty(true);
+            setFormData((prev) => applyCommonDate(prev, value));
+          }}
+        />
+
         {/* SECTION 1: Government & Certificate Headings */}
         <div className="gov-section gov-section--demo">
           <div className="gov-section__head">
@@ -785,19 +773,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="form-issue-date" className="block text-xs font-semibold text-slate-700 mb-1">
-                Certificate Issue Date
-              </label>
-              <input
-                id="form-issue-date"
-                type="text"
-                value={formData.userApllicationData.applicationIssuedDateOfMonthYear}
-                onChange={(e) => handleApplicationDataChange('applicationIssuedDateOfMonthYear', e.target.value)}
-                placeholder="04/08/2026"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div>
               <label htmlFor="form-barcode-no" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -867,38 +842,11 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
             <User className="w-5 h-5 " />
             <div>
               <h3 className="text-sm font-bold text-slate-900">3. Certificate Subject (Applicant Details)</h3>
-              <p className="text-xs text-slate-500">Applicant demographics and verification purpose statement</p>
+              <p className="text-xs text-slate-500">Occupation and purpose</p>
             </div>
           </div>
           <div className="gov-section__body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="form-subject-name" className="block text-xs font-semibold text-slate-700 mb-1">
-                Applicant Name *
-              </label>
-              <input
-                id="form-subject-name"
-                type="text"
-                required
-                value={formData.approvalCommentSubject.name}
-                onChange={(e) => handleSubjectChange('name', e.target.value)}
-                placeholder="Demo Applicant"
-                className="w-full px-3 py-2 text-sm gov-input font-medium"
-              />
-            </div>
 
-            <div>
-              <label htmlFor="form-subject-age" className="block text-xs font-semibold text-slate-700 mb-1">
-                Age
-              </label>
-              <input
-                id="form-subject-age"
-                type="text"
-                value={formData.approvalCommentSubject.age}
-                onChange={(e) => handleSubjectChange('age', e.target.value)}
-                placeholder="22"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div>
               <label htmlFor="form-subject-occupation" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -914,47 +862,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="form-subject-village" className="block text-xs font-semibold text-slate-700 mb-1">
-                Village / Town
-              </label>
-              <input
-                id="form-subject-village"
-                type="text"
-                value={formData.approvalCommentSubject.village}
-                onChange={(e) => handleSubjectChange('village', e.target.value)}
-                placeholder="Tadimalla"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
-            <div>
-              <label htmlFor="form-subject-district" className="block text-xs font-semibold text-slate-700 mb-1">
-                District
-              </label>
-              <input
-                id="form-subject-district"
-                type="text"
-                value={formData.approvalCommentSubject.district}
-                onChange={(e) => handleSubjectChange('district', e.target.value)}
-                placeholder="East Godavari"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
-            <div>
-              <label htmlFor="form-subject-state" className="block text-xs font-semibold text-slate-700 mb-1">
-                State
-              </label>
-              <input
-                id="form-subject-state"
-                type="text"
-                value={formData.approvalCommentSubject.state}
-                onChange={(e) => handleSubjectChange('state', e.target.value)}
-                placeholder="Andhra Pradesh"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
               <label htmlFor="form-subject-reason" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -977,38 +886,12 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
           <div className="gov-section__head">
             <CheckCircle2 className="w-5 h-5 " />
             <div>
-              <h3 className="text-sm font-bold text-slate-900">4. Police Station Approver Comments</h3>
-              <p className="text-xs text-slate-500">Legal verification endorsement and station jurisdiction records</p>
+              <h3 className="text-sm font-bold text-slate-900">4. Completion Details</h3>
+              <p className="text-xs text-slate-500">Remaining fields of the completion paragraph</p>
             </div>
           </div>
           <div className="gov-section__body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="form-appr-name" className="block text-xs font-semibold text-slate-700 mb-1">
-                Applicant Legal Name
-              </label>
-              <input
-                id="form-appr-name"
-                type="text"
-                value={formData.approvalCommnet.approvalCommnetName}
-                onChange={(e) => handleApprovalCommentChange('approvalCommnetName', e.target.value)}
-                placeholder="Demo Applicant"
-                className="w-full px-3 py-2 text-sm gov-input font-medium"
-              />
-            </div>
 
-            <div>
-              <label htmlFor="form-appr-age" className="block text-xs font-semibold text-slate-700 mb-1">
-                Age Format
-              </label>
-              <input
-                id="form-appr-age"
-                type="text"
-                value={formData.approvalCommnet.approvalCommnetAge}
-                onChange={(e) => handleApprovalCommentChange('approvalCommnetAge', e.target.value)}
-                placeholder="Age-22"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div className="sm:col-span-2 lg:col-span-3 p-3 rounded-lg border border-[var(--gov-border)] bg-slate-50/80">
               <p className="text-xs font-bold text-slate-800 mb-2">Certificate text customization — relationship phrase</p>
@@ -1081,19 +964,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="form-appr-village" className="block text-xs font-semibold text-slate-700 mb-1">
-                Village / Habitation
-              </label>
-              <input
-                id="form-appr-village"
-                type="text"
-                value={formData.approvalCommnet.approvalCommnetVilage}
-                onChange={(e) => handleApprovalCommentChange('approvalCommnetVilage', e.target.value)}
-                placeholder="Topugunta"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div>
               <label htmlFor="form-appr-mandal" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -1109,23 +979,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="form-appr-dist" className="block text-xs font-semibold text-slate-700 mb-1">
-                District Name
-              </label>
-              <input
-                id="form-appr-dist"
-                type="text"
-                value={formData.approvalCommnet.approvalCommnetDistic}
-                onChange={(e) => handleApprovalCommentChange('approvalCommnetDistic', e.target.value)}
-                placeholder="East Godavari District"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
 
             <div>
               <label htmlFor="form-appr-ps" className="block text-xs font-semibold text-slate-700 mb-1">
-                Police Station Jurisdiction
+                Training Centre
               </label>
               <input
                 id="form-appr-ps"
@@ -1137,19 +994,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="form-appr-date" className="block text-xs font-semibold text-slate-700 mb-1">
-                Police Endorsement Date
-              </label>
-              <input
-                id="form-appr-date"
-                type="text"
-                value={formData.approvalCommnet.approvalCommnetDate}
-                onChange={(e) => handleApprovalCommentChange('approvalCommnetDate', e.target.value)}
-                placeholder="04/08/2026"
-                className="w-full px-3 py-2 text-sm gov-input"
-              />
-            </div>
           </div>
         </div>
 

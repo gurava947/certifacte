@@ -66,6 +66,9 @@ export interface SignatureData {
 
 export interface CertificateImages {
   governmentLogo: string;
+  governmentLogoRight?: string;
+  borderImage?: string;
+  commonOrnament?: string;
   policeLogo: string;
   watermarkLogo: string;
   emblemLogo: string;

@@ -197,14 +197,14 @@ export const EDITABLE_ELEMENTS: EditableElementDef[] = [
   },
   {
     id: 'policeLogo',
-    name: 'AP Police Emblem Logo (Header Center)',
+    name: 'Centre Logo (Header)',
     category: 'header',
     type: 'image',
     defaultValues: {
       x: 0,
       y: 0,
-      width: 145,
-      height: 145,
+      width: 80,
+      height: 80,
       scale: 1,
       opacity: 1,
       lockAspectRatio: true,

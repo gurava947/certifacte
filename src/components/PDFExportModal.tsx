@@ -16,8 +16,7 @@ import { CertificateRecord, PrintSettings } from '../types';
 import {
   validateDocumentLayout,
   autoFitRecordElements,
-  exportDocumentToPDF
-} from '../utils/pdfExport';
+  exportDocumentToPDF, printCertificateNativeDOM } from '../utils/pdfExport';
 
 interface PDFExportModalProps {
   isOpen: boolean;
@@ -110,7 +109,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
     },
     {
       scale: 4,
-      label: 'Reference Match (4× / ~450 DPI)',
+      label: 'Ultra 4K+ (4× / 600 DPI)',
       desc: 'Recommended — matches live theme preview clarity',
       icon: Layers,
       recommended: true
@@ -227,6 +226,18 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
               Select Output Resolution & Quality
             </label>
             <div className="space-y-2">
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() =>
+                  printCertificateNativeDOM(record).catch(() =>
+                    addToast?.('Allow popups to save the vector PDF.', 'error')
+                  )
+                }
+                className="gov-btn gov-btn--primary w-full justify-center"
+              >
+                Vector PDF: sharp at any zoom (choose "Save as PDF")
+              </button>
               {qualityOptions.map((opt) => {
                 const Icon = opt.icon;
                 const isSelected = exportScale === opt.scale;

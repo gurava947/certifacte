@@ -53,30 +53,9 @@ function resolveTargetDpi(options: ExportPDFOptions): number {
 
 function resolveRasterScale(options: ExportPDFOptions): number {
   const dpi = resolveTargetDpi(options);
-  return a4PixelSize(dpi).width / CERTIFICATE_WIDTH_PX;
-}
-
-function prepareClonedDocumentForRaster(clonedDoc: Document): void {
-  const cert = clonedDoc.querySelector('.certificate') as HTMLElement | null;
-  if (cert) {
-    cert.classList.add('certificate--export');
-    cert.style.boxShadow = 'none';
-    cert.style.overflow = 'visible';
-    cert.style.width = `${CERTIFICATE_WIDTH_PX}px`;
-    cert.style.height = `${CERTIFICATE_HEIGHT_PX}px`;
-    cert.style.maxWidth = `${CERTIFICATE_WIDTH_PX}px`;
-    cert.style.transform = 'none';
-  }
-
-  const wrapper = clonedDoc.querySelector('.certificate-wrapper-layer') as HTMLElement | null;
-  if (wrapper) {
-    wrapper.style.transform = 'none';
-  }
-
-  clonedDoc.querySelectorAll('.paper-grain').forEach((node) => {
-    const el = node as HTMLElement;
-    el.style.mixBlendMode = 'normal';
-  });
+  // Phone browsers return a blank canvas above ~16.7 megapixels, so touch devices stop at 400 DPI (3307x4677).
+  const isTouch = window.matchMedia?.('(pointer: coarse)').matches;
+  return a4PixelSize(isTouch ? Math.min(dpi, 400) : dpi).width / CERTIFICATE_WIDTH_PX;
 }
 
 export interface CaptureCertificateOptions {
@@ -102,8 +81,9 @@ export async function captureCertificateCanvas(
     onProgress
   } = options;
 
-  const html2canvas = (await import('html2canvas-pro')).default;
-  const { width: targetW, height: targetH } = a4PixelSize(targetDpi);
+  const { domToCanvas } = await import('modern-screenshot');
+  const targetW = Math.round(CERTIFICATE_WIDTH_PX * rasterScale);
+  const targetH = Math.round(CERTIFICATE_HEIGHT_PX * rasterScale);
 
   const sandbox = document.createElement('div');
   sandbox.id = `pdf-export-sandbox-${Date.now()}`;
@@ -111,8 +91,8 @@ export async function captureCertificateCanvas(
     'position:fixed',
     'left:-32000px',
     'top:0',
-    `width:${targetW}px`,
-    `height:${targetH}px`,
+    `width:${CERTIFICATE_WIDTH_PX}px`,
+    `height:${CERTIFICATE_HEIGHT_PX}px`,
     'margin:0',
     'padding:0',
     'background:#ffffff',
@@ -126,8 +106,6 @@ export async function captureCertificateCanvas(
   stage.style.cssText = [
     `width:${CERTIFICATE_WIDTH_PX}px`,
     `height:${CERTIFICATE_HEIGHT_PX}px`,
-    `transform:scale(${rasterScale})`,
-    'transform-origin:top left',
     'background:#fff'
   ].join(';');
   sandbox.appendChild(stage);
@@ -159,21 +137,14 @@ export async function captureCertificateCanvas(
 
     onProgress?.(`Rasterizing at ${targetDpi} DPI (${targetW}×${targetH}px)...`, 70);
 
-    const canvas = await html2canvas(sandbox, {
-      scale: 1,
-      useCORS: true,
-      allowTaint: true,
+    // The browser itself paints the clone (SVG foreignObject), so gradients, textures
+    // and border patterns come out exactly as in the live preview.
+    const canvas = await domToCanvas(stage, {
+      width: CERTIFICATE_WIDTH_PX,
+      height: CERTIFICATE_HEIGHT_PX,
+      scale: rasterScale,
       backgroundColor: '#ffffff',
-      width: targetW,
-      height: targetH,
-      scrollX: 0,
-      scrollY: 0,
-      windowWidth: targetW,
-      windowHeight: targetH,
-      logging: false,
-      imageTimeout: 45000,
-      foreignObjectRendering: false,
-      onclone: (clonedDoc) => prepareClonedDocumentForRaster(clonedDoc)
+      timeout: 45000
     });
 
     return canvas;
@@ -411,8 +382,11 @@ export async function exportDocumentToPDF(
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  // Mobile browsers read the blob after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
   onProgress?.('Complete!', 100);
 
@@ -421,7 +395,7 @@ export async function exportDocumentToPDF(
 
 /** Native browser print (vectors/CSS) — closest to on-screen preview sharpness. */
 export async function printCertificateNativeDOM(record: CertificateRecord): Promise<void> {
-  const printWin = window.open('', '_blank', 'noopener,noreferrer,width=920,height=1280');
+  const printWin = window.open('', '_blank', 'width=920,height=1280');
   if (!printWin) {
     throw new Error('Popup blocked — allow popups for high-quality print.');
   }
@@ -446,12 +420,10 @@ export async function printCertificateNativeDOM(record: CertificateRecord): Prom
       width: ${CERTIFICATE_WIDTH_PX}px !important;
       height: ${CERTIFICATE_HEIGHT_PX}px !important;
       box-shadow: none !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
     }
-    @media print {
-      .certificate { width: 210mm !important; height: 297mm !important; }
-    }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    /* shrink the whole 860px page to A4 width (794px) so the layout stays identical */
+    @media print { .certificate { zoom: ${794 / CERTIFICATE_WIDTH_PX}; } }
   `;
   printWin.document.head.appendChild(printStyle);
 
@@ -490,7 +462,7 @@ export async function printCertificateHighFidelity(
   options: Pick<ExportPDFOptions, 'printSettings' | 'applyPrintCalibration' | 'quality' | 'scale'> = {}
 ): Promise<void> {
   const exportOpts = {
-    quality: options.quality ?? ('maximum' as const),
+    quality: options.quality ?? ('master' as const),
     scale: options.scale ?? 4
   };
 
@@ -509,7 +481,7 @@ export async function printCertificateHighFidelity(
   });
 
   const url = URL.createObjectURL(blob);
-  const printWin = window.open('', '_blank', 'noopener,noreferrer,width=900,height=1200');
+  const printWin = window.open('', '_blank', 'width=900,height=1200');
   if (!printWin) {
     URL.revokeObjectURL(url);
     throw new Error('Popup blocked — allow popups to print in high quality.');

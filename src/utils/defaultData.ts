@@ -14,9 +14,9 @@ import {
 import { getDefaultLayoutConfig } from './layoutConstants';
 
 export const initialDefaultData: DefaultData = {
-  governamentHeading: 'CERTIFICATE MANAGEMENT SYSTEM — DEMO',
+  governamentHeading: 'DEMO DEPARTMENT',
   governamentDepartment: 'Independent Project Prototype',
-  policeVereficationheading: 'SAMPLE VERIFICATION CERTIFICATE',
+  policeVereficationheading: 'TRAINING COMPLETION CERTIFICATE',
   certifacteHeading: 'For Demonstration Purposes Only',
   issuedByHeading: 'Generated locally by the demo editor',
   serialNumberPrefix: '',
@@ -72,15 +72,24 @@ export const initialApprovalComment: ApprovalComment = {
 export const initialSignatureData: SignatureData = {
   certifiedByLabel: 'Certified By',
   signatureImage: 'https://res.cloudinary.com/ddpo2ryvh/image/upload/v1785444678/Ps-main-floder/ps-30-07-2026-data/3c0ea0b0-e145-4954-9e34-42d50a9ff012-removebg-preview_l8ksek.png',
-  signatureName: 'Sunil Kumar Reddy',
+  signatureName: 'Demo Signatory',
   signatureDesignation: 'Prototype Editor',
   signatureNamePrefix: 'Name:',
   signatureDesignationPrefix: 'Designation:'
 };
 
+export const DEMO_LOGO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="92" fill="#fff" stroke="#64748b" stroke-width="6" stroke-dasharray="12 8"/><text x="100" y="94" text-anchor="middle" font-family="Arial" font-size="40" font-weight="700" fill="#475569">DEMO</text><text x="100" y="138" text-anchor="middle" font-family="Arial" font-size="34" fill="#475569">LOGO</text></svg>'
+);
+
+/** The user's own uploaded logo, or the demo placeholder. Old records still hold the former built-in emblem URLs. */
+export const logoSrc = (value?: string): string =>
+  value && !/Emblem_of_Andhra_Pradesh|Appolice_emblem/.test(value) ? value : DEMO_LOGO;
+
 export const initialImages: CertificateImages = {
-  governmentLogo: 'https://upload.wikimedia.org/wikipedia/commons/3/37/Emblem_of_Andhra_Pradesh.svg',
-  policeLogo: 'https://res.cloudinary.com/ddpo2ryvh/image/upload/v1786278629/Appolice_emblem_-removebg-preview_eglxyh.png',
+  governmentLogo: '',
+  governmentLogoRight: '',
+  policeLogo: '',
   watermarkLogo: 'https://upload.wikimedia.org/wikipedia/commons/3/37/Emblem_of_Andhra_Pradesh.svg',
   emblemLogo: 'https://res.cloudinary.com/ddpo2ryvh/image/upload/v1786294568/106841-removebg-preview_aaomvb.png',
   barcode: 'https://res.cloudinary.com/ddpo2ryvh/image/upload/v1786280962/barcode-1012601699589_stefsy.png',
@@ -151,9 +160,9 @@ export const createBlankRecord = (userId?: string): CertificateRecord => {
     id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `rec-${Date.now()}`,
     userId: userId || defaultUser.id,
     defaultData: {
-      governamentHeading: 'CERTIFICATE MANAGEMENT SYSTEM — DEMO',
+      governamentHeading: 'DEMO DEPARTMENT',
       governamentDepartment: 'Independent Project Prototype',
-      policeVereficationheading: 'SAMPLE VERIFICATION CERTIFICATE',
+      policeVereficationheading: 'TRAINING COMPLETION CERTIFICATE',
       certifacteHeading: 'For Demonstration Purposes Only',
       issuedByHeading: '',
       serialNumberPrefix: '',

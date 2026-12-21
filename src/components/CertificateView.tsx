@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { CertificateRecord, PrintSettings, ElementLayout, ApprovalCommentSubject, ApprovalComment, DefaultData } from '../types';
-import { defaultBorder, initialDefaultData, initialImages, initialSignatureData } from '../utils/defaultData';
+import { defaultBorder, initialDefaultData, initialImages, initialSignatureData, logoSrc } from '../utils/defaultData';
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
 import { borderVarsFromSettings } from '../utils/borderPresets';
@@ -39,7 +39,7 @@ function renderApprovalCommentText(data?: ApprovalComment, defaultData?: Default
     hasValue(value) ? <strong key={key}>{String(value)}</strong> : null;
 
   return [
-    'This is to certify that Sri ',
+    'This is to certify that ',
     addHighlighted(data.approvalCommnetName, 'name'),
     ', ',
     addHighlighted(data.approvalCommnetAge, 'age'),
@@ -53,10 +53,8 @@ function renderApprovalCommentText(data?: ApprovalComment, defaultData?: Default
     addHighlighted(data.approvalCommnetMandal, 'mandal'),
     ', ',
     addHighlighted(data.approvalCommnetDistic, 'district'),
-    ', is residing within the limits of ',
-    addHighlighted(data.approvalCommnetPoliceStation, 'station1'),
-    ' and he has not involved in any criminal cases and no cases pending against him, as per records available in ',
-    addHighlighted(data.approvalCommnetPoliceStation, 'station2'),
+    ', has completed the demonstration training programme at ',
+    addHighlighted(data.approvalCommnetPoliceStation, 'centre'),
     ' as on ',
     addHighlighted(data.approvalCommnetDate, 'date'),
     '.'
@@ -369,15 +367,14 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     }
   }
 
-  const govtLogo = record.images?.governmentLogo || initialImages.governmentLogo;
-  const policeLogo = record.images?.policeLogo || initialImages.policeLogo;
-  const watermarkLogo = record.images?.watermarkLogo || initialImages.watermarkLogo;
-  const emblemLogo = record.images?.emblemLogo || initialImages.emblemLogo;
   const barcodeImg = barcodeSrc;
-  const symbolBadge = record.images?.symbolBadge || initialImages.symbolBadge;
-  const signatureImg = record.signatureData?.signatureImage || record.images?.signature || initialSignatureData.signatureImage;
-  const esdLogo = record.images?.esdLogo || initialImages.esdLogo;
-  const footerBadge = record.images?.footerBadge || initialImages.footerBadge;
+  // Own image for that position, else the shared ornament, else the built-in one.
+  const ornament = (key: 'symbolBadge' | 'footerBadge') => {
+    const own = record.images?.[key];
+    return (own && own !== initialImages[key] ? own : record.images?.commonOrnament) || initialImages[key];
+  };
+  const symbolBadge = ornament('symbolBadge');
+  const footerBadge = ornament('footerBadge');
 
   // Helper for rendering interactive classes and attributes
   const getInteractiveProps = (elementId: string) => {
@@ -451,12 +448,21 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </div>
         )}
 
-        {/* Border / Security Frame Layer (Attached to Certificate Canvas) */}
-        <div
-          className={`security-frame ${isCustomBorder ? 'custom-border-applied' : ''} ${hideCornerOrnaments ? 'no-corner-ornaments' : ''}`}
-          aria-hidden="true"
-          style={isCustomBorder ? customBorderStyle : securityFrameVars}
-        ></div>
+        {/* Border: the uploaded frame image, or the built-in security frame */}
+        {record.images?.borderImage ? (
+          <img
+            src={record.images.borderImage}
+            alt=""
+            aria-hidden="true"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
+          />
+        ) : (
+          <div
+            className={`security-frame ${isCustomBorder ? 'custom-border-applied' : ''} ${hideCornerOrnaments ? 'no-corner-ornaments' : ''}`}
+            aria-hidden="true"
+            style={isCustomBorder ? customBorderStyle : securityFrameVars}
+          ></div>
+        )}
 
         {/* Paper Grain Background */}
         <div
@@ -482,27 +488,27 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             >
               {record.defaultData?.teluguHeading2 || initialDefaultData.teluguHeading2}
             </h1>
+            <img
+              {...getInteractiveProps('policeLogo')}
+              src={logoSrc(record.images?.policeLogo)}
+              className={`andhraPradesh-police-logo ${getInteractiveProps('policeLogo').className || ''}`}
+              alt="Centre logo"
+              style={getElementStyle('policeLogo')}
+            />
           </div>
 
           <img
             {...getInteractiveProps('govtLogoLeft')}
-            src={govtLogo}
+            src={logoSrc(record.images?.governmentLogo)}
             className={`andhraPradesh-logo ${getInteractiveProps('govtLogoLeft').className || ''}`}
-            alt="Emblem of Andhra Pradesh"
+            alt="Demo logo"
             style={getElementStyle('govtLogoLeft')}
           />
           <img
-            {...getInteractiveProps('policeLogo')}
-            src={policeLogo}
-            className={`andhraPradesh-police-logo ${getInteractiveProps('policeLogo').className || ''}`}
-            alt="Andhra Pradesh Police"
-            style={getElementStyle('policeLogo')}
-          />
-          <img
             {...getInteractiveProps('govtLogoRight')}
-            src={govtLogo}
+            src={logoSrc(record.images?.governmentLogoRight)}
             className={`andhraPradesh-logo ${getInteractiveProps('govtLogoRight').className || ''}`}
-            alt="Emblem of Andhra Pradesh"
+            alt="Demo logo"
             style={getElementStyle('govtLogoRight')}
           />
         </div>
@@ -518,7 +524,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             <label className="APESD-text">
               {record.defaultData?.serialNumberPrefix || ''}
             </label>
-            {record.defaultData?.serialNumber || ''}
+            <span style={{ color: '#d11a1a' }}>{record.defaultData?.serialNumber || ''}</span>
           </h1>
 
           <img
@@ -534,23 +540,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         <div id="certificate-root" className="background-root">
           <div id="main-conatiner" className="waterMark-logo-possion">
             {/* Watermark Logo */}
-            <img
-              {...getInteractiveProps('watermarkLogo')}
-              src={watermarkLogo}
-              id="waterMark-logo"
-              alt="Watermark"
-              className={getInteractiveProps('watermarkLogo').className}
-              style={getElementStyle('watermarkLogo')}
-            />
 
             {/* Embled Logo - Centered Axis (ISSUE #1 & #2 FIX) */}
-            <img
-              {...getInteractiveProps('emblemLogo')}
-              src={emblemLogo}
-              className={`embled-image-logo ${getInteractiveProps('emblemLogo').className || ''}`}
-              alt="Emblem"
-              style={getElementStyle('emblemLogo')}
-            />
 
             {/* Government Headings */}
             <div className="default-governament-Heading-conatiner">
@@ -560,7 +551,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 id="governamentHeading"
                 style={getElementStyle('governamentHeading')}
               >
-                {record.defaultData?.governamentHeading}
+                DEMO DEPARTMENT
               </h1>
               <h1
                 {...getInteractiveProps('governamentDepartment')}
@@ -576,7 +567,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 id="policeVereficationheading"
                 style={getElementStyle('policeVereficationheading')}
               >
-                {record.defaultData?.policeVereficationheading}
+                TRAINING COMPLETION CERTIFICATE
               </h3>
               <h3
                 {...getInteractiveProps('certifacteHeading')}
@@ -669,7 +660,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 className={`Approver-text ${getInteractiveProps('approverTextHeading').className || ''}`}
                 style={getElementStyle('approverTextHeading')}
               >
-                {record.defaultData?.approverCommentsHeading || 'Approver comments'}
+                Completion Details
               </h1>
               <p
                 {...getInteractiveProps('approvalCommnetText')}
@@ -695,20 +686,20 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 >
                   {record.signatureData?.certifiedByLabel || 'Certified By'}
                 </p>
-                <img
+                <p
                   {...getInteractiveProps('signatureImage')}
-                  className={`sing ${getInteractiveProps('signatureImage').className || ''}`}
-                  src={signatureImg}
-                  alt="Signature"
+                  className={`text ${getInteractiveProps('signatureImage').className || ''}`}
                   style={getElementStyle('signatureImage')}
-                />
+                >
+                  Unsigned
+                </p>
                 <p
                   {...getInteractiveProps('signatureName')}
                   className={`text ${getInteractiveProps('signatureName').className || ''}`}
                   style={getElementStyle('signatureName')}
                 >
                   {record.signatureData?.signatureNamePrefix || 'Name:'}{' '}
-                  {record.signatureData?.signatureName || 'Sunil Kumar Reddy'}
+                  {record.signatureData?.signatureName || 'Demo Signatory'}
                 </p>
                 <p
                   {...getInteractiveProps('signatureDesignation')}
@@ -726,13 +717,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         {/* Footer Logos and Legal Note (ISSUE #3 FIX: Anchored safely near bottom frame) */}
         <div className="logos-conatiner-symboles esd-posstion">
           <img
-            {...getInteractiveProps('esdLogo')}
-            src={esdLogo}
-            className={`esd-logo ${getInteractiveProps('esdLogo').className || ''}`}
-            alt="ESD Logo"
-            style={getElementStyle('esdLogo')}
-          />
-          <img
             {...getInteractiveProps('footerBadge')}
             src={footerBadge}
             alt="ESD Badge"
@@ -746,11 +730,22 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             style={getElementStyle('bottomNote')}
           >
             <p>
-              <label>{record.defaultData?.noteLabel || 'Note'}</label> :{' '}
-              {record.defaultData?.noteText ||
-                'Demo only. This document is not digitally signed, cannot be officially verified, and must not be used as a government record.'}
+              <label>Note</label> : Sample training certificate. Not signed, not verifiable, not a government or police document.
             </p>
           </div>
+        </div>
+        {/* Hidden while editing on screen (see index.css); Print and PDF always carry it. */}
+        <div
+          aria-hidden="true"
+          className={`sample-mark ${isPrintPreview || exportMode ? 'sample-mark--output' : ''}`}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 50, pointerEvents: 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'
+          }}
+        >
+          <span style={{ transform: 'rotate(-35deg)', fontSize: 210, fontWeight: 900, letterSpacing: 12, color: 'rgba(220, 38, 38, 0.22)' }}>
+            SAMPLE
+          </span>
         </div>
       </main>
     </div>

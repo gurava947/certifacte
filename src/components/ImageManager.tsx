@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { CertificateImages, CertificateRecord } from '../types';
-import { initialImages } from '../utils/defaultData';
+import { toFrameImage } from '../utils/frameImage';
+import { DEMO_LOGO, initialImages, logoSrc } from '../utils/defaultData';
 import { Image as ImageIcon, Upload, RotateCcw, Link as LinkIcon, Check, Eye } from 'lucide-react';
 
 interface ImageManagerProps {
@@ -17,60 +18,13 @@ interface ImageConfigItem {
 }
 
 const IMAGE_CONFIG: ImageConfigItem[] = [
-  {
-    key: 'governmentLogo',
-    label: 'Government of Andhra Pradesh Emblem',
-    description: 'Rendered at top left and top right of certificate header',
-    fallback: initialImages.governmentLogo
-  },
-  {
-    key: 'policeLogo',
-    label: 'Andhra Pradesh Police Emblem',
-    description: 'Rendered at top center of certificate header',
-    fallback: initialImages.policeLogo
-  },
-  {
-    key: 'watermarkLogo',
-    label: 'Central Watermark Emblem',
-    description: 'Large semi-transparent seal in background center (#waterMark-logo)',
-    fallback: initialImages.watermarkLogo
-  },
-  {
-    key: 'emblemLogo',
-    label: 'Embedded Inner Emblem',
-    description: 'Small secondary emblem inside certificate background (.embled-image-logo)',
-    fallback: initialImages.emblemLogo
-  },
-  {
-    key: 'barcode',
-    label: 'Scannable Barcode Image',
-    description: 'Application tracking barcode rendered in application container (#applicationImage)',
-    fallback: initialImages.barcode
-  },
-  {
-    key: 'signature',
-    label: 'Police Officer Signature',
-    description: 'Official endorsement signature image rendered in signature container (.sing)',
-    fallback: initialImages.signature
-  },
-  {
-    key: 'symbolBadge',
-    label: 'Top Symbol Badge',
-    description: 'Emblem rendered next to APESD serial number header',
-    fallback: initialImages.symbolBadge
-  },
-  {
-    key: 'esdLogo',
-    label: 'ESD Department Logo',
-    description: 'Electronic Service Delivery logo at bottom left footer',
-    fallback: initialImages.esdLogo
-  },
-  {
-    key: 'footerBadge',
-    label: 'Footer Security Badge',
-    description: 'Verification security seal badge at bottom footer',
-    fallback: initialImages.footerBadge
-  }
+  { key: 'governmentLogo', label: 'Left Logo', description: 'Top left of the certificate', fallback: DEMO_LOGO },
+  { key: 'policeLogo', label: 'Centre Logo', description: 'Under the headings, centre', fallback: DEMO_LOGO },
+  { key: 'governmentLogoRight', label: 'Right Logo', description: 'Top right of the certificate', fallback: DEMO_LOGO },
+  { key: 'symbolBadge', label: 'Top Ornament', description: 'Divider under the top headings', fallback: initialImages.symbolBadge },
+  { key: 'footerBadge', label: 'Bottom Ornament', description: 'Divider above the note', fallback: initialImages.footerBadge },
+  { key: 'commonOrnament', label: 'Common Ornament', description: 'Used at top and bottom when they have no image of their own', fallback: '' },
+  { key: 'borderImage', label: 'Custom Border', description: 'JPEG or PNG frame. White becomes transparent; the centre is cleared.', fallback: '' }
 ];
 
 export const ImageManager: React.FC<ImageManagerProps> = ({
@@ -95,7 +49,8 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
     reader.onload = (e) => {
       const result = e.target?.result as string;
       if (result) {
-        handleImageChange(key, result);
+        if (key === 'borderImage') toFrameImage(result).then((frame) => handleImageChange(key, frame));
+        else handleImageChange(key, result);
       }
     };
     reader.readAsDataURL(file);
@@ -117,10 +72,10 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <ImageIcon className="w-5 h-5 gov-icon-application" />
-              <h2 className="text-xl font-bold text-slate-900">Dynamic Certificate Image Manager</h2>
+              <h2 className="text-xl font-bold text-slate-900">Certificate Logos</h2>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Every image element across the official certificate is dynamic. Replace with custom image URLs or upload local files.
+              Upload your own logos. Empty slots show a demo placeholder.
             </p>
           </div>
 
@@ -150,7 +105,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
       {/* Grid of Image Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {IMAGE_CONFIG.map((item) => {
-          const currentSrc = images[item.key] || item.fallback;
+          const currentSrc = item.key === 'borderImage' ? images.borderImage || DEMO_LOGO : /Ornament|Badge/.test(item.key) ? images[item.key] || item.fallback || DEMO_LOGO : logoSrc(images[item.key]);
           const isModified = images[item.key] && images[item.key] !== item.fallback;
 
           return (
@@ -218,6 +173,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                         id={`input-url-${item.key}`}
                         type="text"
                         value={images[item.key] || ''}
+                        readOnly={item.key === 'borderImage'}
                         onChange={(e) => handleImageChange(item.key, e.target.value)}
                         placeholder={item.fallback}
                         className="gov-input w-full pl-8 pr-3 py-1.5 text-xs font-mono"
@@ -261,7 +217,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                     Restore Default
                   </button>
                 ) : (
-                  <span className="text-slate-400">Using Official Default</span>
+                  <span className="text-slate-400">Using demo placeholder</span>
                 )}
               </div>
             </div>

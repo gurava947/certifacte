@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ViewType, UserProfile } from '../types';
-import { FilePlus, Eye, FolderKanban, Sliders, Menu, X, Landmark, LogOut, User, Download, ShieldCheck, Info } from 'lucide-react';
+import { FilePlus, Eye, FolderKanban, Sliders, Menu, X, Landmark, LogOut, User, Download, ShieldCheck, Info, Image as ImageIcon } from 'lucide-react';
 
 interface NavigationProps {
   currentView: ViewType;
@@ -28,6 +28,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   const navItems: { id: ViewType; label: string; labelTe: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'new', label: 'New Application', labelTe: 'కొత్త దరఖాస్తు', icon: <FilePlus className="w-4 h-4" /> },
     { id: 'layout', label: 'Layout Editor', labelTe: 'లేఅవుట్', icon: <Sliders className="w-4 h-4" /> },
+    { id: 'images', label: 'Logos', labelTe: 'లోగోలు', icon: <ImageIcon className="w-4 h-4" /> },
     { id: 'preview', label: 'Certificate Preview', labelTe: 'ప్రివ్యూ', icon: <Eye className="w-4 h-4" /> },
     { id: 'records', label: 'Saved Records', labelTe: 'రికార్డులు', icon: <FolderKanban className="w-4 h-4" />, badge: savedCount },
     { id: 'verify', label: 'Verify QR', labelTe: 'వెరిఫై', icon: <ShieldCheck className="w-4 h-4" /> },
