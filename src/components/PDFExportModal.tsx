@@ -109,7 +109,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
     },
     {
       scale: 4,
-      label: 'Ultra 4K+ (4× / 600 DPI)',
+      label: 'Ultra 4K (450 DPI)',
       desc: 'Recommended — matches live theme preview clarity',
       icon: Layers,
       recommended: true

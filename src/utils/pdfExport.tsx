@@ -42,7 +42,8 @@ async function waitForImages(root: ParentNode): Promise<void> {
 }
 
 function resolveTargetDpi(options: ExportPDFOptions): number {
-  if (options.quality === 'master') return 600;
+  // 3720x5262 px. Larger pages exhaust the memory of phone PDF viewers.
+  if (options.quality === 'master') return 450;
   if (options.quality === 'maximum') return 450;
   if (options.quality === 'high') return DEFAULT_TARGET_DPI;
   if (options.scale && options.scale >= 4) return 450;
@@ -355,7 +356,7 @@ export async function exportDocumentToPDF(
     onProgress
   });
 
-  onProgress?.('Embedding lossless PNG into PDF...', 88);
+  onProgress?.('Building PDF...', 88);
 
   const appNumber =
     record.userApllicationData?.applicationNoBarCode || record.userApllicationData?.applicationNo || 'export';
@@ -363,12 +364,13 @@ export async function exportDocumentToPDF(
   const filename = customFilename || `certificate_${cleanAppNumber}.pdf`;
 
   const { PDFDocument } = await import('pdf-lib');
-  const pngBlob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG encode failed'))), 'image/png', 1);
+  // JPEG bytes go into the PDF unchanged. PNG had to be decoded and recompressed in
+  // JavaScript, which took most of the export time and displayed scrambled on Android.
+  const jpegBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image encode failed'))), 'image/jpeg', 0.95);
   });
-  const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
   const pdfDoc = await PDFDocument.create();
-  const image = await pdfDoc.embedPng(pngBytes);
+  const image = await pdfDoc.embedJpg(await jpegBlob.arrayBuffer());
 
   const pageW = orientation === 'landscape' ? 841.89 : 595.28;
   const pageH = orientation === 'landscape' ? 595.28 : 841.89;
@@ -443,9 +445,6 @@ export async function printCertificateNativeDOM(record: CertificateRecord): Prom
   await waitForImages(mount);
   await waitForNextPaint();
 
-  printWin.focus();
-  printWin.print();
-
   printWin.onafterprint = () => {
     try {
       root.unmount();
@@ -454,6 +453,9 @@ export async function printCertificateNativeDOM(record: CertificateRecord): Prom
     }
     printWin.close();
   };
+
+  printWin.focus();
+  printWin.print();
 }
 
 /** Print A4 using the same high-DPI raster pipeline as PDF (WYSIWYG with live preview). */

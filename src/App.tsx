@@ -33,7 +33,7 @@ import { VerifyCertificatePanel } from './components/VerifyCertificatePanel';
 import { UserProfileView } from './components/UserProfileView';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { Printer, Edit3, Save, Sliders, Palette, Clock, Sparkles, Download } from 'lucide-react';
-import { exportDocumentToPDF, printCertificateHighFidelity } from './utils/pdfExport';
+import { exportDocumentToPDF, printCertificateNativeDOM } from './utils/pdfExport';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 
 const PRINT_SETTINGS_KEY = 'certificatePrintSettings';
@@ -228,7 +228,7 @@ export default function App() {
 
     try {
       addToast('Preparing high-quality print…', 'info');
-      await printCertificateHighFidelity(updatedRecord, { printSettings });
+      await printCertificateNativeDOM(updatedRecord);
     } catch (e) {
       console.error('High-fidelity print failed', e);
       addToast('Print failed. Allow popups or use Download PDF.', 'error');
@@ -332,7 +332,7 @@ export default function App() {
 
     try {
       addToast('Preparing high-quality print…', 'info');
-      await printCertificateHighFidelity(updatedRecord, { printSettings });
+      await printCertificateNativeDOM(updatedRecord);
     } catch (e) {
       console.error('High-fidelity print failed', e);
       addToast('Print failed. Allow popups or use Download PDF.', 'error');
@@ -576,7 +576,7 @@ export default function App() {
                       setCurrentRecord(lastOutputRecord);
                       try {
                         addToast('Preparing high-quality print…', 'info');
-                        await printCertificateHighFidelity(lastOutputRecord, { printSettings });
+                        await printCertificateNativeDOM(lastOutputRecord);
                       } catch (e) {
                         console.error('High-fidelity print failed', e);
                         addToast('Print failed. Allow popups or use Download PDF.', 'error');
