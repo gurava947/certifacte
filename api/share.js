@@ -40,7 +40,7 @@ function renderPage({ title, description, redirectUrl }) {
 </html>`;
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   const token = typeof req.query.token === 'string' ? req.query.token.trim() : '';
   const origin = `https://${req.headers.host}`;
   const redirectUrl = token ? `${origin}/?verify=${encodeURIComponent(token)}` : origin;
