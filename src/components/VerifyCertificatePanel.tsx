@@ -2,6 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { verifyCertificate, verifyLocalCertificate } from '../lib/remoteCertificates';
+import { CertificateMiniPreview } from './CertificateMiniPreview';
+import { CertificateRecord } from '../types';
+
+/** Production verifications return the full stored `CertificateRecord` as
+ * `payload` (see supabase/schema.sql's verify_certificate function); demo-mode
+ * verifications only ever carry a filtered subset (no `defaultData`/`images`).
+ * This lets the panel render the actual certificate visual whenever the real,
+ * signed record is available instead of just a bare field list. */
+function asFullCertificateRecord(payload: unknown): CertificateRecord | null {
+  if (!payload || typeof payload !== 'object') return null;
+  if (!('defaultData' in payload) || !('userApllicationData' in payload)) return null;
+  return payload as CertificateRecord;
+}
 
 export const VerifyCertificatePanel: React.FC = () => {
   const [token, setToken] = useState(() => new URLSearchParams(window.location.search).get('verify') || '');
@@ -30,8 +43,10 @@ export const VerifyCertificatePanel: React.FC = () => {
     if (token) void runVerification(token);
   }, []);
 
+  const fullRecord = asFullCertificateRecord(result?.payload);
+
   return (
-    <section className="management-ui gov-page-shell max-w-2xl" aria-labelledby="verify-heading">
+    <section className={`management-ui gov-page-shell ${fullRecord ? 'max-w-4xl' : 'max-w-2xl'}`} aria-labelledby="verify-heading">
       <div className="gov-section gov-section--verify">
         <div className="gov-section__head">
           <ShieldCheck className="h-6 w-6" />
@@ -93,6 +108,25 @@ export const VerifyCertificatePanel: React.FC = () => {
                     <dd className="font-semibold">{result.title}</dd>
                   </div>
                 </dl>
+                {fullRecord ? (
+                  <div className="mt-4">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--gov-muted)]">
+                      Certificate preview
+                    </p>
+                    <div className="w-full bg-slate-200 p-3 rounded-xl border border-slate-300 flex items-center justify-center overflow-visible">
+                      <div
+                        className="a4-sheet-preview relative bg-white shadow-xl rounded-sm"
+                        style={{ width: '100%', maxWidth: '620px', aspectRatio: '210 / 297', minHeight: '360px' }}
+                      >
+                        <CertificateMiniPreview record={fullRecord} />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-4 gov-inset-card text-xs text-[#5c3a1a]">
+                    Demo verification only shows a filtered summary. Publish from a Supabase-configured deployment to show the full certificate here.
+                  </p>
+                )}
                 <p className="mt-4 text-xs text-[var(--gov-muted)]">Not government authentication — demo database match only.</p>
               </div>
             </div>
