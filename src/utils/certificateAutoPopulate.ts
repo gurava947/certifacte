@@ -1,4 +1,4 @@
-import { AadhaarData } from './aadhaarParser';
+import { AadhaarData, doorNumberOnly } from './aadhaarParser';
 import { CertificateRecord, KinshipPhraseKey } from '../types';
 import { applyCommonField } from '../components/CommonFields';
 
@@ -13,13 +13,20 @@ export function ageFromDob(dob?: string, today = new Date()): string {
   return age > 0 && age < 120 ? String(age) : '';
 }
 
+/** The record as the form shows it: only the door number stays in "Door / House Number". */
+export function withDoorNumberOnly(record: CertificateRecord): CertificateRecord {
+  const door = record.approvalCommnet?.approvalCommnetDoorNumber;
+  const only = doorNumberOnly(door);
+  return !door || only === door ? record : { ...record, approvalCommnet: { ...record.approvalCommnet, approvalCommnetDoorNumber: only } };
+}
+
 /**
- * The record a new scan is written to. When the open certificate is already saved it
- * belongs to someone else, so the scan gets its own id, no application number, and
+ * The record a new scan is written to. When the open certificate is already saved, or was
+ * filled by an earlier scan, it belongs to someone else, so the scan gets its own id, no application number, and
  * none of that person's details; the layout, images and fixed texts are kept.
  */
 export function newScanRecord(base: CertificateRecord, baseIsSaved: boolean): CertificateRecord {
-  if (!baseIsSaved) return { ...base, source: 'ocr' };
+  if (!baseIsSaved && base.source !== 'ocr') return { ...base, source: 'ocr' };
   const now = new Date().toISOString();
   let record: CertificateRecord = {
     ...base,

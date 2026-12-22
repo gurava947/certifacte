@@ -5,7 +5,7 @@ import { CertificateRecord } from '../types';
 import { OcrDetails, getOcrDetails, saveOcrDetails } from '../db/ocrDetails';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getPublishedLinks, publishCertificate, publishLocalCertificate } from '../lib/remoteCertificates';
-import { doorNumberOf } from '../utils/aadhaarParser';
+import { doorNumberOnly } from '../utils/aadhaarParser';
 import { ageFromDob } from '../utils/certificateAutoPopulate';
 import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
 import { CertificateMiniPreview } from './CertificateMiniPreview';
@@ -52,9 +52,8 @@ function toCard(record: CertificateRecord, details?: OcrDetails): Card {
     ['Gender', details?.gender],
     ['Application no.', applicationNo]
   ]);
-  const door = home?.approvalCommnetDoorNumber?.trim() || '';
   const address: Card['address'] = [
-    { label: 'Door no.', value: doorNumberOf(door) || door },
+    { label: 'Door no.', value: doorNumberOnly(home?.approvalCommnetDoorNumber).trim() },
     { label: 'Village', value: subject?.village?.trim() || '' },
     { label: 'Panchayati', value: details?.panchayati || '', field: 'panchayati' },
     { label: 'Mandal', value: home?.approvalCommnetMandal?.trim() || '' },

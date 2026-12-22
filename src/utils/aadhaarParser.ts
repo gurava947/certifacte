@@ -123,12 +123,34 @@ const DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door\s*No|House\s*No|Plot\s*No|Flat\s*No|#
 const MAIN_DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door|House)/i;
 const STREET = /\b(?:Road|Rd|Street|St|Nagar|Colony|Lane|Cross|Main|Near|Opp|Opposite|Behind|Layout|Apartments?|Apts?|Block|Floor|Ward|Bazar|Bazaar|Circle|Junction|Temple|School)\b/i;
 
-/** "D.No. 1-23/A, Main Street" gives "1-23/A"; empty when there is no number. */
-export function doorNumberOf(text: string): string {
-  const value = text.trim().replace(DOOR, '$1');
-  const exact = value.match(/^\d+[A-Za-z]?(?:\s?[-/]\s?(?:\d+[A-Za-z]?|[A-Za-z]{1,2}))*(?![A-Za-z0-9]|\s?[-/]\s?\w)/);
-  // OCR sometimes glues the street on: "1-23Main"
-  return (exact || value.match(/^\d+(?:[-/]\d+)+/))?.[0].replace(/\s/g, '') || '';
+/** A part of an address that is a door number: labelled, or "1-23", "1-23 Main Street", "45". "5 Ward" is not. */
+const isDoorPart = (part: string) => DOOR.test(part) || /^\d+[A-Za-z]?(?:\s?[-/]|$)/.test(part);
+
+/** "D.No. 1-23/A Main Street" gives "1-23/A"; empty when the part has no door number. */
+function doorNumberIn(part: string): string {
+  if (!isDoorPart(part)) return '';
+  const value = part.replace(DOOR, '$1');
+  const found =
+    value.match(/^\d+[A-Za-z]?(?:\s?[-/]\s?(?:\d+[A-Za-z]?|[A-Za-z]{1,2}))*(?![A-Za-z0-9]|\s?[-/]\s?\w)/) ||
+    // OCR sometimes glues the street on: "1-23Main"
+    value.match(/^\d+(?:[-/]\d+)+/) ||
+    // "D.No B-12 Main Road"
+    value.match(/\b[A-Za-z]{0,2}-?\d+[A-Za-z]?(?:[-/][A-Za-z0-9]+)*/);
+  return found?.[0].replace(/\s/g, '') || '';
+}
+
+/**
+ * What belongs in the "Door / House Number" field. Street, landmark and other address text
+ * is dropped; a value that is only a door number, such as "D.No.6-84", is left as typed.
+ */
+export function doorNumberOnly(text = ''): string {
+  const parts = text.split(/[,;\n]/).map(tidy).filter(Boolean);
+  const numbers = parts.map(doorNumberIn);
+  const main = parts.findIndex((p, i) => numbers[i] && MAIN_DOOR.test(p));
+  const number = main >= 0 ? numbers[main] : numbers.find(Boolean) || '';
+  if (!number) return parts.length > 1 || STREET.test(text) ? '' : text;
+  const isAlone = parts.length === 1 && parts[0].replace(DOOR, '$1').replace(/\s/g, '') === number;
+  return isAlone ? text : number;
 }
 
 function stateIn(part: string): string {
@@ -178,10 +200,8 @@ function parseAddress(text: string, out: AadhaarData) {
       else if (!out[label[1]]) out[label[1]] = v;
       continue;
     }
-    const door = p.match(DOOR);
-    // Unlabelled, "1-23" or "1-23 Main Street" is a door number and "45" alone is; "5 Ward" is not.
-    if (door || /^\d+[A-Za-z]?(?:\s?[-/]|$)/.test(p)) {
-      const number = doorNumberOf(p) || (door ? tidy(door[1]) : '');
+    if (isDoorPart(p)) {
+      const number = doorNumberIn(p);
       if (number && (!out.doorNumber || MAIN_DOOR.test(p))) out.doorNumber = number;
       continue;
     }
