@@ -19,14 +19,14 @@ const record = (defaultData, station = '', designation = '') => ({
 const mine = { governamentHeading: 'Gurava Training Centre', policeVereficationheading: 'COURSE COMPLETION CERTIFICATE' };
 
 test('own institute name and title are shown', () => {
-  assert.deepEqual(ownHeadings(record(mine)), { institute: 'Gurava Training Centre', title: 'COURSE COMPLETION CERTIFICATE', locked: false });
+  assert.deepEqual(ownHeadings(record(mine)), { institute: 'Gurava Training Centre', title: 'COURSE COMPLETION CERTIFICATE', blockedBy: [] });
 });
 test('empty inputs show the demo text', () => {
-  assert.deepEqual(ownHeadings(record({})), { institute: DEMO_INSTITUTE, title: DEMO_TITLE, locked: false });
+  assert.deepEqual(ownHeadings(record({})), { institute: DEMO_INSTITUTE, title: DEMO_TITLE, blockedBy: [] });
 });
-test('official wording anywhere keeps the demo lines', () => {
-  const locked = { institute: DEMO_INSTITUTE, title: DEMO_TITLE, locked: true };
-  assert.deepEqual(ownHeadings(record({ ...mine, governamentDepartment: 'Police Department' })), locked);
-  assert.deepEqual(ownHeadings(record(mine, 'Tenali Police Station')), locked);
-  assert.deepEqual(ownHeadings(record(mine, '', 'Inspector of Police')), locked);
+test('official wording anywhere keeps the demo lines and names the input', () => {
+  const blocked = (label, text) => ({ institute: DEMO_INSTITUTE, title: DEMO_TITLE, blockedBy: [{ label, text }] });
+  assert.deepEqual(ownHeadings(record({ ...mine, governamentDepartment: 'Police Department' })), blocked('Department (line 2)', 'Police Department'));
+  assert.deepEqual(ownHeadings(record(mine, 'Tenali Police Station')), blocked('Training Centre', 'Tenali Police Station'));
+  assert.deepEqual(ownHeadings(record(mine, '', 'Inspector of Police')), blocked('Officer Designation', 'Inspector of Police'));
 });

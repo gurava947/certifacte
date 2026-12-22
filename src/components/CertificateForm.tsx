@@ -53,6 +53,19 @@ interface CertificateFormProps {
   isEditing: boolean;
 }
 
+/** Says why a heading input is not on the certificate, and which inputs to change. */
+const BlockedNote: React.FC<{ id: string; shown: string; blockedBy: { label: string; text: string }[] }> = ({ id, shown, blockedBy }) =>
+  blockedBy.length ? (
+    <div id={id} role="status" className="mt-1.5 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+      <p className="font-semibold">The certificate shows “{shown}” here, not your text.</p>
+      <p>Police or government wording is not used on a demo certificate. Change this to your own institute’s text:</p>
+      <p lang="te">పోలీస్ లేదా ప్రభుత్వ పేరు ఉంటే ఈ లైన్ మారదు. ఇవి మీ సొంత సంస్థ పేరుతో మార్చండి:</p>
+      <ul className="mt-1 list-disc pl-4">
+        {blockedBy.map((b) => <li key={b.label}><strong>{b.label}</strong>: “{b.text}”</li>)}
+      </ul>
+    </div>
+  ) : null;
+
 export const CertificateForm: React.FC<CertificateFormProps> = ({
   currentRecord,
   userId,
@@ -592,12 +605,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               </div>
             </div>
 
-            {headings.locked && (
-              <p id="form-headings-locked" role="status" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-                Lines 1 and 3 stay as “{DEMO_INSTITUTE}” and “{DEMO_TITLE}” while a heading, the centre name or the signature has police or government wording. Use your own institute’s name in all of them to show your text.
-              </p>
-            )}
-
             <div>
               <label htmlFor="form-gov-heading" className="block text-xs font-semibold text-slate-700 mb-1">
                 Institute Name (line 1)
@@ -608,9 +615,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 value={formData.defaultData.governamentHeading}
                 onChange={(e) => handleDefaultDataChange('governamentHeading', e.target.value)}
                 placeholder={DEMO_INSTITUTE}
-                aria-describedby={headings.locked ? 'form-headings-locked' : undefined}
+                aria-describedby={headings.blockedBy.length ? 'form-line1-note' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
+              <BlockedNote id="form-line1-note" shown={headings.institute} blockedBy={headings.blockedBy} />
             </div>
 
             <div>
@@ -637,9 +645,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 value={formData.defaultData.policeVereficationheading}
                 onChange={(e) => handleDefaultDataChange('policeVereficationheading', e.target.value)}
                 placeholder={DEMO_TITLE}
-                aria-describedby={headings.locked ? 'form-headings-locked' : undefined}
+                aria-describedby={headings.blockedBy.length ? 'form-line3-note' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
+              <BlockedNote id="form-line3-note" shown={headings.title} blockedBy={headings.blockedBy} />
             </div>
 
             <div>

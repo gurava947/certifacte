@@ -30,20 +30,30 @@ export function hasOfficialWording(text = ''): boolean {
   return OFFICIAL_PARTS.some((w) => joined.includes(w)) || OFFICIAL_WORDS.test(plain) || OFFICIAL_TELUGU.test(text.normalize('NFC'));
 }
 
-/** Everything on the certificate that says who issued it. */
-const issuerTexts = (r: CertificateRecord): (string | undefined)[] => [
-  r.defaultData?.governamentHeading, r.defaultData?.governamentDepartment, r.defaultData?.policeVereficationheading,
-  r.defaultData?.certifacteHeading, r.defaultData?.issuedByHeading, r.defaultData?.teluguHeading1, r.defaultData?.teluguHeading2,
-  r.approvalCommnet?.approvalCommnetPoliceStation, r.signatureData?.signatureDesignation, r.signatureData?.signatureName
+/** Everything on the certificate that says who issued it, with the name of its input in the form. */
+const issuerTexts = (r: CertificateRecord): [label: string, text: string | undefined][] => [
+  ['Institute Name (line 1)', r.defaultData?.governamentHeading],
+  ['Department (line 2)', r.defaultData?.governamentDepartment],
+  ['Certificate Title (line 3)', r.defaultData?.policeVereficationheading],
+  ['Subheading (line 4)', r.defaultData?.certifacteHeading],
+  ['Issued By (line 5)', r.defaultData?.issuedByHeading],
+  ['Telugu line 1', r.defaultData?.teluguHeading1],
+  ['Telugu line 2', r.defaultData?.teluguHeading2],
+  ['Training Centre', r.approvalCommnet?.approvalCommnetPoliceStation],
+  ['Officer Name', r.signatureData?.signatureName],
+  ['Officer Designation', r.signatureData?.signatureDesignation]
 ];
 
-/** The two lines as printed, and whether police or government wording kept them on the demo text. */
-export function ownHeadings(record: CertificateRecord): { institute: string; title: string; locked: boolean } {
-  const locked = issuerTexts(record).some(hasOfficialWording);
-  const own = (text: string | undefined, demo: string) => (!locked && text?.trim()) || demo;
+/**
+ * The two lines as printed. `blockedBy` lists the inputs whose police or government wording
+ * keeps them on the demo text; it is empty when the user's own text is shown.
+ */
+export function ownHeadings(record: CertificateRecord): { institute: string; title: string; blockedBy: { label: string; text: string }[] } {
+  const blockedBy = issuerTexts(record).filter(([, text]) => hasOfficialWording(text)).map(([label, text]) => ({ label, text: text!.trim() }));
+  const own = (text: string | undefined, demo: string) => (!blockedBy.length && text?.trim()) || demo;
   return {
     institute: own(record.defaultData?.governamentHeading, DEMO_INSTITUTE),
     title: own(record.defaultData?.policeVereficationheading, DEMO_TITLE),
-    locked
+    blockedBy
   };
 }
