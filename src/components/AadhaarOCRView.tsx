@@ -8,9 +8,12 @@ import {
   OcrWord,
   emptyAadhaarData,
   hasUsefulData,
-  parseAadhaarOcrText,
+  CardReading,
+  addressBox,
+  readCard,
   readScore
 } from '../utils/aadhaarParser';
+import { placesForPin } from '../utils/places';
 import { ageFromDob, applyAadhaarToRecord, newScanRecord } from '../utils/certificateAutoPopulate';
 import { OcrDetails } from '../db/ocrDetails';
 import { CertificateDocument } from './CertificateDocument';
@@ -69,8 +72,8 @@ const SELECTS: Partial<Record<FieldKey, { value: string; label: string }[]>> = {
 /** Phone photos carry their rotation in EXIF; createImageBitmap applies it. */
 const loadBitmap = (file: File) => createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
 
-/** Scales the long side to ~2000 px, greys and raises contrast; optionally rotates and binarises (Otsu threshold). */
-function prepare(bitmap: ImageBitmap, rotate: Rotation, binarize: boolean): HTMLCanvasElement {
+/** Scales the long side to ~2000 px, greys and raises contrast; optionally rotates and evens out shadows. */
+function prepare(bitmap: ImageBitmap, rotate: Rotation, evenLight: boolean): HTMLCanvasElement {
   const scale = Math.min(3, 2000 / Math.max(bitmap.width, bitmap.height));
   const w = Math.round(bitmap.width * scale);
   const h = Math.round(bitmap.height * scale);
@@ -81,30 +84,35 @@ function prepare(bitmap: ImageBitmap, rotate: Rotation, binarize: boolean): HTML
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.filter = 'grayscale(1) contrast(1.35)';
+  ctx.filter = evenLight ? 'grayscale(1)' : 'grayscale(1) contrast(1.35)';
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rotate * Math.PI) / 180);
   ctx.drawImage(bitmap, -w / 2, -h / 2, w, h);
-  if (binarize) {
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = img.data;
-    const hist = new Array(256).fill(0);
-    for (let i = 0; i < d.length; i += 4) hist[d[i]]++;
-    const total = d.length / 4;
-    let sum = 0;
-    for (let t = 0; t < 256; t++) sum += t * hist[t];
-    let sumB = 0, wB = 0, best = 0, threshold = 128;
-    for (let t = 0; t < 256; t++) {
-      wB += hist[t];
-      if (!wB || wB === total) continue;
-      sumB += t * hist[t];
-      const between = wB * (total - wB) * (sumB / wB - (sum - sumB) / (total - wB)) ** 2;
-      if (between > best) { best = between; threshold = t; }
-    }
-    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = d[i] > threshold ? 255 : 0;
-    ctx.putImageData(img, 0, 0);
-  }
+  if (evenLight) removeShadows(canvas, ctx);
   return canvas;
+}
+
+/** Divides the photo by its own blurred background, so shaded and bright parts of the card look the same. */
+function removeShadows(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const { width, height } = canvas;
+  const small = document.createElement('canvas');
+  small.width = Math.ceil(width / 24);
+  small.height = Math.ceil(height / 24);
+  const sctx = small.getContext('2d', { willReadFrequently: true })!;
+  sctx.imageSmoothingQuality = 'high';
+  sctx.drawImage(canvas, 0, 0, small.width, small.height);
+  const tones = [...sctx.getImageData(0, 0, small.width, small.height).data].filter((_, i) => i % 4 === 0).sort((a, b) => a - b);
+  // Keeps the dark table around the card dark; dividing it would only turn noise into marks.
+  const darkest = Math.max(1, tones[Math.floor(tones.length * 0.9)] * 0.5);
+  const back = document.createElement('canvas');
+  back.width = width;
+  back.height = height;
+  const bctx = back.getContext('2d', { willReadFrequently: true })!;
+  bctx.imageSmoothingQuality = 'high';
+  bctx.drawImage(small, 0, 0, width, height);
+  const img = ctx.getImageData(0, 0, width, height), d = img.data, b = bctx.getImageData(0, 0, width, height).data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = ((d[i] / Math.max(b[i], darkest) - 0.4) * 255) / 0.6;
+  ctx.putImageData(img, 0, 0);
 }
 
 /**
@@ -131,9 +139,34 @@ async function startEngine(lang: Lang, onProgress: (percent: number) => void) {
 
 function wordsOf(data: any): OcrWord[] {
   const out: OcrWord[] = [];
-  for (const b of data?.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || [])
-    for (const w of l.words || []) out.push({ text: w.text, confidence: w.confidence });
+  let line = 0;
+  for (const b of data?.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+    line++;
+    for (const w of l.words || []) out.push({ text: w.text, confidence: w.confidence, line, x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1 });
+  }
   return out;
+}
+
+/** The part of the photo with the English address, straightened and enlarged from the full-size photo. */
+function addressPart(bitmap: ImageBitmap, rotate: Rotation, tilt: number, words: OcrWord[]): HTMLCanvasElement | null {
+  const scale = Math.min(3, 2000 / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * scale), h = Math.round(bitmap.height * scale);
+  const sideways = rotate === 90 || rotate === 270;
+  const pageW = sideways ? h : w, pageH = sideways ? w : h;
+  const box = addressBox(words, pageW, pageH);
+  if (!box) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(box.width * box.scale);
+  canvas.height = Math.round(box.height * box.scale);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(box.scale, box.scale);
+  ctx.translate(pageW / 2 - box.x, pageH / 2 - box.y);
+  ctx.rotate(tilt + (rotate * Math.PI) / 180);
+  ctx.filter = 'grayscale(1) contrast(1.35)';
+  ctx.drawImage(bitmap, -w / 2, -h / 2, w, h);
+  return canvas;
 }
 
 // ---------- zoomable card viewer ----------
@@ -338,27 +371,39 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
 
     try {
       const worker = await getEngine();
-      const texts: string[] = [];
-      const words: OcrWord[] = [];
+      const photos: CardReading[] = [];
       for (const [fi, file] of files.entries()) {
         const bitmap = await loadBitmap(file);
-        let best = { score: -1, confidence: 0, complete: false, text: '', words: [] as OcrWord[] };
+        let best = { score: -1, confidence: 0, complete: false, photo: { text: '', words: [] } as CardReading };
         let tries = 0;
-        const read = async (rotate: Rotation, bin: boolean) => {
+        const read = async (rotate: Rotation, evenLight: boolean) => {
           tries++;
           setProgress(0);
-          setMessage(`Reading photo ${fi + 1} of ${files.length}${tries > 1 ? ` (try ${tries}: ${bin ? 'sharper contrast' : `turned ${rotate}°`})` : ''}…`);
-          const res = await worker.recognize(prepare(bitmap, rotate, bin), {}, { blocks: true, text: true });
-          const w = wordsOf(res.data);
-          const fields = parseAadhaarOcrText(res.data.text, w);
+          setMessage(`Reading photo ${fi + 1} of ${files.length}${tries > 1 ? ` (try ${tries}: ${evenLight ? 'shadows removed' : `turned ${rotate}°`})` : ''}…`);
+          const res = await worker.recognize(prepare(bitmap, rotate, evenLight), { rotateAuto: true }, { blocks: true, text: true });
           const confidence = res.data.confidence || 0;
+          const photo: CardReading = { text: res.data.text, words: wordsOf(res.data), confidence };
+          // The address is read a second time on its own, larger and in English only. Telugu and English
+          // together confuse some letters with digits ("B" and "8"), and two readings can be compared.
+          const part = confidence >= 45 ? addressPart(bitmap, rotate, res.data.rotateRadians || 0, photo.words) : null;
+          if (part) {
+            setProgress(0);
+            setMessage(`Checking the address on photo ${fi + 1} of ${files.length}…`);
+            try {
+              await worker.reinitialize('eng');
+              photo.closeUp = wordsOf((await worker.recognize(part, {}, { blocks: true, text: true })).data);
+            } finally {
+              await worker.reinitialize(lang);
+            }
+          }
+          const fields = readCard([photo]);
           const score = readScore(fields) * 100 + confidence;
           // The front of a card holds only these three, so do not keep retrying for more.
-          const complete = readScore(fields) >= 4 || Boolean(fields.name && fields.dateOfBirth && fields.gender);
-          if (score > best.score) best = { score, confidence, complete, text: res.data.text, words: w };
+          const complete = part ? Boolean(fields.village && fields.district && fields.state) : readScore(fields) >= 4 || Boolean(fields.name && fields.dateOfBirth && fields.gender);
+          if (score > best.score) best = { score, confidence, complete, photo };
         };
         // Plain photo first. Text that reads poorly usually means the photo is sideways,
-        // so rotations run only then; a high-contrast copy is the last resort.
+        // so rotations run only then; a copy without shadows is the last resort.
         await read(0, false);
         if (best.confidence < 60) {
           for (const turn of [90, 270, 180] as const) {
@@ -368,10 +413,11 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
         }
         if (!best.complete) await read(0, true);
         bitmap.close();
-        texts.push(best.text);
-        words.push(...best.words);
+        photos.push(best.photo);
       }
-      const { confidence: conf, ...parsed } = parseAadhaarOcrText(texts.join('\n'), words);
+      // The PIN code tells which villages and mandals are possible.
+      const places = await placesForPin(readCard(photos).pinCode);
+      const { confidence: conf, ...parsed } = readCard(photos, places);
       if (!hasUsefulData(parsed)) {
         setStatus('error');
         setMessage('Could not read the card. Use a sharp, well-lit photo taken straight on, without glare.');

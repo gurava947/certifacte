@@ -76,6 +76,9 @@ The authenticated workspace includes a **Profile** screen with the user's email,
 
 - The certificate record is marked `source: 'ocr'` and is saved like any other certificate, so its card appears on every device the user signs in on.
 - The address on a card has six parts: door number, village, panchayati, mandal, district and PIN code. Street and landmark are not read from the card. State is read for the certificate text only. Most cards do not print the panchayati, so it can be typed on the OCR page or on the card.
+- An address field is filled only with a value that is valid for it. State and District must be known names. Village, Mandal and Panchayati must read clearly as a name, without street, label or number text. Door No. must have the form of a door number. Anything else stays empty and is marked in red, to be typed by hand. Amber means "check this".
+- The address part of the photo is read a second time on its own, in English only, and the two readings are compared. Where they differ, the number printed on the Telugu side or the place lists decide.
+- Place lists: `public/places/*.json` has post offices and mandals by PIN code for Andhra Pradesh and Telangana (India Post data from the npm package `@optiwari.india/pincode-india`, MIT License, Copyright (c) 2026 optiwariindia). `src/data/districts.json` has district names, old and new, from [TheMapsDaily](https://themapsdaily.com), CC BY 4.0, joined with the India Post names.
 - Date of birth, gender, panchayati and PIN code are not on the certificate. They stay on the device that scanned the card, encrypted with AES-GCM in `OcrDetailsDB` (`src/db/ocrDetails.ts`), and are never part of the published record.
 - The card photo and the Aadhaar number are not saved.
 - Saving a card publishes its certificate: anyone who has the link can see it. Deleting the card deletes the certificate and stops the link.

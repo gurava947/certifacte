@@ -4,6 +4,12 @@
  * around them is trimmed. Telugu lines serve as labels, never as values.
  */
 
+import { OcrWord, englishText, joinReadings, parseAddress, teluguSideNumbers, tidy } from './addressParser';
+import type { PinPlaces } from './places';
+
+export type { OcrWord } from './addressParser';
+export { addressBox, doorNumberOnly, placeOnly } from './addressParser';
+
 export type Relation = 'S/O' | 'D/O' | 'W/O' | 'H/O' | 'C/O';
 
 export interface AadhaarData {
@@ -30,32 +36,15 @@ export type FieldKey = Exclude<keyof AadhaarData, 'aadhaarLast4'>;
 /** OCR confidence 0-100 per field; absent when the field was not read. */
 export type FieldConfidence = Partial<Record<FieldKey, number>>;
 
-export interface OcrWord {
-  text: string;
-  confidence: number;
-}
-
 export const emptyAadhaarData = (): AadhaarData => ({
   name: '', dateOfBirth: '', gender: '', relation: '', relativeName: '', doorNumber: '',
   village: '', panchayati: '', mandal: '', district: '', state: '', pinCode: '', aadhaarLast4: ''
 });
 
-export const STATES = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
-  'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
-  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
-  'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Puducherry'
-];
-
 /** Printed on every card; a line containing one of these is never the holder's name. */
 const NOT_A_NAME = /government|india|unique|identification|authority|aadhaa?r|aadhar|enrol|address|\bmale\b|female|transgender|dob|birth|year|download|issue|help|www|uidai|\bvid\b|father|husband|mera|pehchan|signature|valid|state|district|\bpin\b|\bcode\b|vtc|mandal/i;
 
-/** Trims OCR debris around a value without touching the value itself. */
-const tidy = (s = '') => s.replace(/\s+/g, ' ').replace(/^[\s,.;:\-_'"|]+|[\s,;:\-_'"|]+$/g, '').trim();
 const latinPart = (line: string) => tidy(line.replace(/[^A-Za-z .']/g, ' '));
-
-// "S/O", "S/0", "5/O", "S|O", "S\O", "Son of" and the same for D, W, H, C
-const RELATION_RE = /(?:^|[\s,(])((?:[SDWHC5]\s*[/\\|lI1]\s*[O0o])|Son\s+of|Daughter\s+of|Wife\s+of|Husband\s+of|Care\s+of)\b\s*[:.\-]?\s*/i;
 
 function relationCode(raw: string): Relation {
   const r = raw.replace(/\s/g, '').toUpperCase().replace(/^5/, 'S');
@@ -106,157 +95,86 @@ function findName(lines: string[]): string {
   return '';
 }
 
-const LABELS: [RegExp, 'village' | 'panchayati' | 'mandal' | 'district' | 'state' | 'post' | 'pin'][] = [
-  [/^(?:VTC|Village|Vill|Town|City)\s*[:.\-]\s*(.+)$/i, 'village'],
-  [/^(?:Grama?\s*)?(?:Panchayat(?:h|i|hi)?|G\.?\s?P)\s*[:.\-]\s*(.+)$/i, 'panchayati'],
-  [/^(?:Sub\s*District|Mandal|Mdl|Tehsil|Taluka?|Tq)\s*[:.\-]\s*(.+)$/i, 'mandal'],
-  [/^(?:District|Dist|Dt)\s*[:.\-]\s*(.+)$/i, 'district'],
-  [/^State\s*[:.\-]\s*(.+)$/i, 'state'],
-  [/^(?:PO|P\.O|Post\s*Office|Post)\s*[:.\-]\s*(.+)$/i, 'post'],
-  [/^(?:PIN|Pin\s*Code|Pincode)\s*[:.\-]?\s*(.+)$/i, 'pin']
-];
-const MANDAL_SUFFIX = /^(.+?)\s*(?:Mandal(?:am)?|Mdl|\(M\)|Tehsil|Taluka?|Tq)\.?$/i;
-const DISTRICT_SUFFIX = /^(.+?)\s*(?:Dist(?:rict)?|Dt|\(D\))\.?$/i;
-const VILLAGE_SUFFIX = /^(.+?)\s*\(V\)\.?$/i;
-const PANCHAYATI_SUFFIX = /^(.+?)\s*(?:(?:Grama?\s*)?Panchayat(?:h|i|hi)?|\(\s*G\.?\s?P\.?\s*\))\.?$/i;
-const DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door\s*No|House\s*No|Plot\s*No|Flat\s*No|#)\s*[:.\-]?\s*(.+)$/i;
-const MAIN_DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door|House)/i;
-const STREET = /\b(?:Road|Rd|Street|St|Nagar|Colony|Lane|Cross|Main|Near|Opp|Opposite|Behind|Layout|Apartments?|Apts?|Block|Floor|Ward|Bazar|Bazaar|Circle|Junction|Temple|School)\b/i;
+const tokensOf = (value: string) => value.toLowerCase().split(/[\s,/.\-]+/).map((t) => t.replace(/[^a-z0-9]/g, '')).filter(Boolean);
 
-/** A part of an address that is a door number: labelled, or "1-23", "1-23 Main Street", "45". "5 Ward" is not. */
-const isDoorPart = (part: string) => DOOR.test(part) || /^\d+[A-Za-z]?(?:\s?[-/]|$)/.test(part);
-
-/** "D.No. 1-23/A Main Street" gives "1-23/A"; empty when the part has no door number. */
-function doorNumberIn(part: string): string {
-  if (!isDoorPart(part)) return '';
-  const value = part.replace(DOOR, '$1');
-  const found =
-    value.match(/^\d+[A-Za-z]?(?:\s?[-/]\s?(?:\d+[A-Za-z]?|[A-Za-z]{1,2}))*(?![A-Za-z0-9]|\s?[-/]\s?\w)/) ||
-    // OCR sometimes glues the street on: "1-23Main"
-    value.match(/^\d+(?:[-/]\d+)+/) ||
-    // "D.No B-12 Main Road"
-    value.match(/\b[A-Za-z]{0,2}-?\d+[A-Za-z]?(?:[-/][A-Za-z0-9]+)*/);
-  return found?.[0].replace(/\s/g, '') || '';
-}
-
-/**
- * What belongs in the "Door / House Number" field. Street, landmark and other address text
- * is dropped; a value that is only a door number, such as "D.No.6-84", is left as typed.
- */
-export function doorNumberOnly(text = ''): string {
-  const parts = text.split(/[,;\n]/).map(tidy).filter(Boolean);
-  const numbers = parts.map(doorNumberIn);
-  const main = parts.findIndex((p, i) => numbers[i] && MAIN_DOOR.test(p));
-  const number = main >= 0 ? numbers[main] : numbers.find(Boolean) || '';
-  if (!number) return parts.length > 1 || STREET.test(text) ? '' : text;
-  const isAlone = parts.length === 1 && parts[0].replace(DOOR, '$1').replace(/\s/g, '') === number;
-  return isAlone ? text : number;
-}
-
-function stateIn(part: string): string {
-  const p = part.toLowerCase().replace(/\s+/g, ' ');
-  return STATES.find((s) => p.includes(s.toLowerCase())) || '';
-}
-
-function parseAddress(text: string, out: AadhaarData) {
-  // English label first: the Telugu copy loses the names once non-Latin text is dropped.
-  // e-Aadhaar letters have no label, so fall back to the first relation, VTC or door line.
-  let start = text.search(/Address/i);
-  if (start < 0) start = text.search(new RegExp(RELATION_RE.source + '|VTC\\s*:|D\\.?\\s?No', 'i'));
-  if (start < 0) return;
-  let addr = text.slice(start).replace(/^Address\s*[:.\-]?\s*/i, '');
-  // stop at the Aadhaar/VID number or the "mera aadhaar" footer
-  addr = addr.split(/\n\s*(?:\d{4}\s?\d{4}\s?\d{4}\b|VID\b|X{4}|Aadhaa?r\b|www|help@|1947|Issue|Download|DOB|D0B|Date\s*of\s*Birth|Year\s*of\s*Birth|Male\b|Female\b|Transgender)/i)[0];
-  const lines = addr.split('\n').map((l) => l.replace(/[^\x20-\x7E]/g, ' ').trim()).filter((l) => /[A-Za-z0-9]/.test(l));
-  addr = lines.join(', ');
-
-  const pin = addr.match(/(?:PIN\s*Code\s*[:.\-]?\s*)?\b(\d{3})\s?(\d{3})\b(?!\s?\d)/i);
-  if (pin) {
-    out.pinCode = pin[1] + pin[2];
-    addr = addr.slice(0, pin.index) + addr.slice(pin.index! + pin[0].length);
+function wordConfidence(words: OcrWord[]) {
+  const byWord = new Map<string, number>();
+  const note = (k: string, c: number) => { if (k) byWord.set(k, Math.max(byWord.get(k) ?? 0, c)); };
+  for (const w of words) {
+    note(w.text.toLowerCase().replace(/[^a-z0-9]/g, ''), w.confidence);
+    for (const t of tokensOf(w.text)) note(t, w.confidence);
   }
-
-  let parts = addr.split(/[,;]/).map(tidy).filter(Boolean);
-  const rest: string[] = [];
-  let post = '';
-
-  for (let i = 0; i < parts.length; i++) {
-    let p = parts[i];
-    const rel = p.match(RELATION_RE);
-    if (rel && !out.relation) {
-      out.relation = relationCode(rel[1]);
-      let who = tidy(p.slice(rel.index! + rel[0].length));
-      // "S/O," with the name on the next part
-      if (!who && parts[i + 1] && !LABELS.some(([re]) => re.test(parts[i + 1]))) who = tidy(parts[++i]);
-      out.relativeName = latinPart(who);
-      continue;
-    }
-    const label = LABELS.find(([re]) => re.test(p));
-    if (label) {
-      const v = tidy(p.match(label[0])![1]);
-      if (label[1] === 'post') post = v;
-      else if (label[1] === 'pin') { if (!out.pinCode) out.pinCode = v.replace(/\D/g, '').slice(0, 6); }
-      else if (label[1] === 'state') out.state = stateIn(v) || v;
-      else if (!out[label[1]]) out[label[1]] = v;
-      continue;
-    }
-    if (isDoorPart(p)) {
-      const number = doorNumberIn(p);
-      if (number && (!out.doorNumber || MAIN_DOOR.test(p))) out.doorNumber = number;
-      continue;
-    }
-    const st = stateIn(p);
-    if (st) {
-      out.state = out.state || st;
-      continue;
-    }
-    if ((p.match(PANCHAYATI_SUFFIX)) && !out.panchayati) { out.panchayati = tidy(p.match(PANCHAYATI_SUFFIX)![1]); continue; }
-    if ((p.match(MANDAL_SUFFIX)) && !out.mandal) { out.mandal = tidy(p.match(MANDAL_SUFFIX)![1]); continue; }
-    if ((p.match(DISTRICT_SUFFIX)) && !out.district) { out.district = tidy(p.match(DISTRICT_SUFFIX)![1]); continue; }
-    if ((p.match(VILLAGE_SUFFIX)) && !out.village) { out.village = tidy(p.match(VILLAGE_SUFFIX)![1]); continue; }
-    if (STREET.test(p) || /\d/.test(p)) continue;
-    rest.push(p);
-  }
-
-  // Unlabelled parts are printed village → mandal → district, so fill from the end.
-  const seen = new Set([out.village, out.mandal, out.district].map((v) => v.toLowerCase()));
-  const pool = rest.filter((p, i) => rest.findIndex((q) => q.toLowerCase() === p.toLowerCase()) === i && !seen.has(p.toLowerCase()));
-  if (!out.district && pool.length) out.district = pool.pop()!;
-  if (!out.mandal && pool.length >= 2) out.mandal = pool.pop()!;
-  if (!out.village && pool.length) out.village = pool.pop()!;
-  if (!out.village && post) out.village = post;
+  return byWord;
 }
 
 /** Lowest word confidence among the words of each value. */
 function confidenceFor(out: AadhaarData, words: OcrWord[]): FieldConfidence {
-  const byWord = new Map<string, number>();
-  for (const w of words) {
-    const k = w.text.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (k) byWord.set(k, Math.max(byWord.get(k) ?? 0, w.confidence));
-  }
+  const byWord = wordConfidence(words);
   const conf: FieldConfidence = {};
   (Object.keys(out) as (keyof AadhaarData)[]).forEach((key) => {
     if (key === 'aadhaarLast4' || !out[key]) return;
-    const tokens = String(out[key]).toLowerCase().split(/[\s,/.\-]+/).map((t) => t.replace(/[^a-z0-9]/g, '')).filter(Boolean);
-    const scores = tokens.map((t) => byWord.get(t)).filter((v): v is number => v !== undefined);
+    const scores = tokensOf(String(out[key])).map((t) => byWord.get(t)).filter((v): v is number => v !== undefined);
     conf[key] = scores.length ? Math.round(Math.min(...scores)) : 60;
   });
   return conf;
 }
 
-export function parseAadhaarOcrText(ocrText: string, words: OcrWord[] = []): AadhaarData & { confidence: FieldConfidence } {
-  const text = ocrText.replace(/\r/g, '').replace(/[‘’`]/g, "'");
+/** How clearly a value was read: its least clear word. A word that both readings show is clear. */
+function clearnessOf(words: OcrWord[], other: OcrWord[] = []) {
+  const byWord = wordConfidence(words), again = wordConfidence(other);
+  return (value: string) => {
+    const scores = tokensOf(value).map((t) => (again.has(t) && byWord.has(t) ? Math.max(byWord.get(t)!, again.get(t)!, 85) : byWord.get(t))).filter((v): v is number => v !== undefined);
+    return scores.length ? Math.min(...scores) : words.length ? 60 : 100;
+  };
+}
+
+/** One photo as read by OCR. */
+export interface CardReading {
+  text: string;
+  /** How well the whole page read, 0-100. */
+  confidence?: number;
+  words: OcrWord[];
+  /** The address part read again, enlarged and in English only. */
+  closeUp?: OcrWord[];
+}
+
+/** Reads one card from its photos. `places` is what India Post lists for the PIN code, when known. */
+export function readCard(photos: CardReading[], places: PinPlaces | null = null): AadhaarData & { confidence: FieldConfidence } {
+  const text = photos.map((p) => p.text).join('\n').replace(/\r/g, '').replace(/[‘’`]/g, "'");
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const out = emptyAadhaarData();
   const noVid = text.replace(/\bVID\s*[:.]?\s*[\d\s]{16,24}/gi, '');
   const num = noVid.match(/X{4}\s?X{4}\s?(\d{4})\b/i) || noVid.match(/\b\d{4}\s\d{4}\s(\d{4})\b/) || noVid.match(/\b\d{8}(\d{4})\b/);
-  if (num) out.aadhaarLast4 = num[1];
-  out.dateOfBirth = findDob(text);
-  out.gender = findGender(text);
-  out.name = findName(lines);
-  parseAddress(text, out);
-  return { ...out, confidence: confidenceFor(out, words) };
+
+  // Only one side of a card has the address.
+  const addresses = photos.map(({ text: raw, words, closeUp, confidence: page = 100 }) => {
+    const whole = parseAddress(words.some((w) => w.line !== undefined) ? englishText(words) : raw, places, clearnessOf(words, closeUp));
+    const close = closeUp?.length ? parseAddress(englishText(closeUp), places, clearnessOf(closeUp, words)) : null;
+    const joined = joinReadings(whole, close, teluguSideNumbers(words), places);
+    // On a page that hardly read, pieces of words look like names: keep only what a list confirms.
+    if (page < 55 && !close) Object.assign(joined, { doorNumber: '', village: '', panchayati: '', mandal: '' });
+    return joined;
+  });
+  const filled = (a: (typeof addresses)[number]) => [a.relativeName, a.doorNumber, a.village, a.mandal, a.district, a.state, a.pinCode].filter(Boolean).length;
+  const { unsure, sure, relation, ...fields } = addresses.reduce((best, a) => (filled(a) > filled(best) ? a : best));
+
+  const out: AadhaarData = {
+    ...emptyAadhaarData(),
+    ...fields,
+    relation: relation ? relationCode(relation) : '',
+    name: findName(lines),
+    dateOfBirth: findDob(text),
+    gender: findGender(text),
+    aadhaarLast4: num?.[1] || ''
+  };
+  const confidence = confidenceFor(out, photos.flatMap((p) => [...p.words, ...(p.closeUp || [])]));
+  // Two readings that agree are green. A value that had to be worked out is shown as "check this", however sharp the print was.
+  for (const key of sure) if (out[key]) confidence[key] = Math.max(confidence[key] ?? 0, 85);
+  for (const key of unsure) if (out[key]) confidence[key] = Math.min(confidence[key] ?? 60, 65);
+  return { ...out, confidence };
 }
+
+/** The same for plain text. */
+export const parseAadhaarOcrText = (ocrText: string) => readCard([{ text: ocrText, words: [] }]);
 
 /** How much of the card was read; used to pick the best of several OCR passes. */
 export function readScore(d: AadhaarData): number {
@@ -265,4 +183,4 @@ export function readScore(d: AadhaarData): number {
 }
 
 /** True when enough was read to be worth filling the form. */
-export const hasUsefulData = (d: AadhaarData) => Boolean(d.name || d.dateOfBirth || d.village || d.district);
+export const hasUsefulData = (d: AadhaarData) => Boolean(d.name || d.dateOfBirth || d.village || d.district || d.pinCode);

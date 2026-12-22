@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { withDoorNumberOnly } from '../utils/certificateAutoPopulate';
+import { withCleanAddress } from '../utils/certificateAutoPopulate';
 import {
   CertificateRecord,
   DefaultData,
@@ -58,7 +58,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   isEditing
 }) => {
   const [formData, setFormData] = useState<CertificateRecord>(() => {
-    return currentRecord ? withDoorNumberOnly(stripLegacySampleValues(currentRecord)) : createBlankRecord(userId);
+    return currentRecord ? withCleanAddress(stripLegacySampleValues(currentRecord)) : createBlankRecord(userId);
   });
 
   const [isDirty, setIsDirty] = useState<boolean>(false);
@@ -85,7 +85,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   // When currentRecord prop changes (e.g. user clicked Edit in Saved Records), update local form state
   useEffect(() => {
     if (currentRecord) {
-      setFormData(withDoorNumberOnly(stripLegacySampleValues(currentRecord)));
+      setFormData(withCleanAddress(stripLegacySampleValues(currentRecord)));
       if (currentRecord.updatedAt) {
         setLastAutoSaveTime(formatTimeHHMMSS(currentRecord.updatedAt));
       }
@@ -292,7 +292,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       // If this draft was auto-saved while editing an already-saved record, restore it
       // under that record's real id so saving later updates it instead of creating a duplicate.
       const { draftOriginalId, ...rest } = recoveredDraft;
-      setFormData(withDoorNumberOnly(stripLegacySampleValues({
+      setFormData(withCleanAddress(stripLegacySampleValues({
         ...rest,
         id: draftOriginalId || recoveredDraft.id
       } as CertificateRecord)));

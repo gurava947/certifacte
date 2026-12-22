@@ -1,4 +1,4 @@
-import { AadhaarData, doorNumberOnly } from './aadhaarParser';
+import { AadhaarData, doorNumberOnly, placeOnly } from './aadhaarParser';
 import { CertificateRecord, KinshipPhraseKey } from '../types';
 import { applyCommonField } from '../components/CommonFields';
 
@@ -13,11 +13,16 @@ export function ageFromDob(dob?: string, today = new Date()): string {
   return age > 0 && age < 120 ? String(age) : '';
 }
 
-/** The record as the form shows it: only the door number stays in "Door / House Number". */
-export function withDoorNumberOnly(record: CertificateRecord): CertificateRecord {
-  const door = record.approvalCommnet?.approvalCommnetDoorNumber;
-  const only = doorNumberOnly(door);
-  return !door || only === door ? record : { ...record, approvalCommnet: { ...record.approvalCommnet, approvalCommnetDoorNumber: only } };
+/** The record as the form shows it: each address input keeps only the value that belongs in it. */
+export function withCleanAddress(record: CertificateRecord): CertificateRecord {
+  let out = record;
+  const { state, district, village } = record.approvalCommentSubject || {};
+  const clean = { state: placeOnly(state || '', 'state'), district: placeOnly(district || '', 'district', state), village: placeOnly(village || '', 'place') };
+  for (const key of ['state', 'district', 'village'] as const) if (clean[key] !== (record.approvalCommentSubject?.[key] || '')) out = applyCommonField(out, key, clean[key]);
+  const { approvalCommnetDoorNumber: door = '', approvalCommnetMandal: mandal = '' } = record.approvalCommnet || {};
+  const doorOnly = doorNumberOnly(door), mandalOnly = placeOnly(mandal, 'place');
+  if (doorOnly !== door || mandalOnly !== mandal) out = { ...out, approvalCommnet: { ...out.approvalCommnet, approvalCommnetDoorNumber: doorOnly, approvalCommnetMandal: mandalOnly } };
+  return out;
 }
 
 /**
