@@ -90,7 +90,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.6rem;
   font-size: 0.8125rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
@@ -1523,3 +1523,78 @@ div#root:nth-of-type(1) > div#app-root:nth-of-type(1) > main:nth-of-type(1) > di
   outline-offset: 2px;
   transition: outline-color 1.5s;
 }
+
+/* ---------- Cards page: a navy wallet card, with its certificate and QR in a sleeve below ---------- */
+.ocr-cards__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+.ocr-cards__head h2 { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--gov-navy-dark); }
+.ocr-cards__head > p { grid-column: 1 / -1; margin: 0; font-size: 0.8125rem; color: var(--gov-muted); }
+.ocr-cards__search { grid-column: 1 / -1; position: relative; display: flex; align-items: center; color: var(--gov-muted); }
+.ocr-cards__search > svg { position: absolute; left: 1rem; pointer-events: none; }
+.ocr-cards__search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 3rem 0.75rem 2.75rem;
+  font-size: 1rem;
+  color: var(--gov-text);
+  background: #fff;
+  border: 1px solid var(--gov-border);
+  border-radius: 14px;
+}
+.ocr-cards__search input::-webkit-search-cancel-button { display: none; }
+.ocr-cards__search button { position: absolute; right: 0.25rem; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.ocr-cards__empty { padding: 3rem 1.25rem; text-align: center; background: #fff; border: 1px dashed var(--gov-border); border-radius: 20px; }
+.ocr-cards__empty h3 { margin: 0 0 0.35rem; font-size: 1rem; font-weight: 700; color: var(--gov-navy-dark); }
+.ocr-cards__empty p { max-width: 26rem; margin: 0 auto; font-size: 0.875rem; color: var(--gov-muted); }
+.ocr-cards__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; align-items: start; }
+@media (min-width: 900px) { .ocr-cards__list { grid-template-columns: 1fr 1fr; } }
+.ocr-cards__more { display: flex; margin: 1.25rem auto 0; }
+
+.ocr-card { min-width: 0; overflow: hidden; background: #fff; border: 1px solid var(--gov-border); border-radius: 20px; box-shadow: 0 10px 28px -18px rgba(10, 45, 69, 0.55); }
+.ocr-card--new { border-color: var(--gov-green); box-shadow: 0 0 0 2px rgba(19, 136, 8, 0.25), 0 10px 28px -18px rgba(10, 45, 69, 0.55); }
+.ocr-card__face { padding: 1.25rem 1.25rem 1.75rem; color: #fff; background: linear-gradient(150deg, var(--gov-navy) 0%, var(--gov-navy-dark) 75%); }
+.ocr-card__face h3 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.ocr-card__face > p { margin: 0.15rem 0 0; font-size: 0.9375rem; color: #d3dfe8; overflow-wrap: anywhere; }
+.ocr-card__face dl { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin: 1rem 0 0; }
+.ocr-card__face dt { font-size: 0.75rem; color: #b4c6d3; }
+.ocr-card__face dd { margin: 0; font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ocr-card__face address { margin-top: 0.9rem; font-style: normal; font-size: 0.875rem; line-height: 1.45; color: #e6edf2; overflow-wrap: anywhere; }
+
+/* The certificate stands up out of the sleeve and overlaps the card face. */
+.ocr-card__sleeve { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; padding: 0 1.25rem 1rem; margin-top: -0.9rem; }
+.ocr-card__sleeve figure { margin: 0; min-width: 0; text-align: center; }
+.ocr-card__sleeve figure button { display: block; width: 100%; max-width: 168px; margin-inline: auto; cursor: pointer; border-radius: 6px; }
+.ocr-card__sleeve figcaption { margin-top: 0.45rem; font-size: 0.75rem; color: var(--gov-muted); }
+.ocr-card__sheet { display: block; position: relative; aspect-ratio: 210 / 297; overflow: hidden; background: #fff; border: 1px solid var(--gov-border); border-radius: 6px; box-shadow: 0 8px 18px -10px rgba(10, 45, 69, 0.6); pointer-events: none; }
+/* The preview keeps a 12px margin around the page; push it outside the sheet. */
+.ocr-card__sheet .certificate-mini-preview-host { position: absolute; inset: -14px; width: auto; height: auto; }
+.ocr-card__qr { aspect-ratio: 1; display: grid !important; place-items: center; background: #fff; border: 1px solid var(--gov-border); }
+.ocr-card__qr img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.ocr-card__nolink { align-self: center; font-size: 0.75rem; color: var(--gov-muted); }
+.ocr-card__nolink p { display: flex; gap: 0.4rem; align-items: center; margin: 0.6rem 0 0; }
+.ocr-card__nolink .gov-btn { min-height: 44px; }
+
+.ocr-card__link { display: flex; align-items: center; gap: 0.25rem; margin: 0 1.25rem 1rem; padding-left: 0.75rem; font-size: 0.8125rem; color: var(--gov-muted); background: var(--gov-page-bg); border-radius: 12px; }
+.ocr-card__link > svg { flex-shrink: 0; }
+.ocr-card__link a { flex: 1; min-width: 0; padding: 0.75rem 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gov-navy); text-decoration: underline; text-underline-offset: 2px; }
+.ocr-card__link button { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--gov-navy); border-radius: 12px; cursor: pointer; }
+.ocr-card__link button:hover { background: #dfe5ea; }
+
+.ocr-card > footer { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #e3e8ed; }
+.ocr-card > footer button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--gov-text); cursor: pointer; }
+.ocr-card > footer button:hover { background: #f4f6f8; }
+.ocr-card > footer .ocr-card__delete { color: var(--accent-signature); }
+.ocr-cards :is(button, a, input):focus-visible { outline: 3px solid var(--gov-saffron); outline-offset: -2px; }
+
+.ocr-qr-dialog { margin: auto; width: min(92vw, 380px); padding: 0; border: 0; border-radius: 20px; }
+.ocr-qr-dialog::backdrop { background: rgba(10, 45, 69, 0.65); }
+.ocr-qr-dialog section { padding: 1.25rem; display: grid; gap: 0.75rem; justify-items: center; text-align: center; }
+.ocr-qr-dialog h3 { margin: 0; font-size: 1.125rem; font-weight: 700; color: var(--gov-navy-dark); overflow-wrap: anywhere; }
+.ocr-qr-dialog img { width: 100%; height: auto; }
+.ocr-qr-dialog p { margin: 0; font-size: 0.8125rem; color: var(--gov-muted); }
+.ocr-qr-dialog .gov-btn { min-height: 44px; padding-inline: 1.5rem; }

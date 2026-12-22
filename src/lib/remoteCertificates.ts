@@ -88,21 +88,30 @@ export async function saveRemoteCertificate(record: CertificateRecord): Promise<
 
   const payload: CertificateRecord = { ...record, userId: auth.user.id, status: record.status || 'Saved' };
   const number = certificateNumber(payload);
-  const { data, error } = await client
+  const values = {
+    owner_id: auth.user.id,
+    certificate_number: number,
+    status: certificateStatus(payload),
+    title: payload.defaultData?.certifacteHeading || 'Certificate',
+    issued_at: payload.createdAt || null,
+    payload
+  };
+  // Update this record's own row when it has one. Matching on the number alone would add a
+  // second row when the number is edited, and the link and QR already shared would stay on the old one.
+  const { data: own, error: findError } = await client
     .from('certificates')
-    .upsert(
-      {
-        owner_id: auth.user.id,
-        certificate_number: number,
-        status: certificateStatus(payload),
-        title: payload.defaultData?.certifacteHeading || 'Certificate',
-        issued_at: payload.createdAt || null,
-        payload
-      },
-      { onConflict: 'owner_id,certificate_number' }
-    )
-    .select('payload')
-    .single();
+    .select('id')
+    .eq('owner_id', auth.user.id)
+    .eq('payload->>id', payload.id)
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  if (findError) throw findError;
+  const table = client.from('certificates');
+  const { data, error } = await (own?.length
+    ? table.update(values).eq('id', own[0].id)
+    : table.upsert(values, { onConflict: 'owner_id,certificate_number' })
+  ).select('payload').single();
+  if (error?.code === '23505') throw new Error(`Number ${number} is already used by another certificate`);
   if (error) throw error;
   return (data?.payload as CertificateRecord) || payload;
 }
@@ -144,6 +153,21 @@ export function shareUrl(token: string) {
   url.pathname = '/api/share';
   url.searchParams.set('token', token);
   return url.toString();
+}
+
+/** Links of the signed-in user's published certificates, by certificate record id. */
+export async function getPublishedLinks(): Promise<Record<string, string>> {
+  const { data, error } = await requireSupabase()
+    .from('certificates')
+    .select('verification_token, record_id:payload->>id')
+    .not('signature', 'is', null)
+    .order('updated_at', { ascending: true });
+  if (error) throw error;
+  const links: Record<string, string> = {};
+  for (const row of (data || []) as unknown as { verification_token: string; record_id: string | null }[]) {
+    if (row.record_id) links[row.record_id] = shareUrl(row.verification_token);
+  }
+  return links;
 }
 
 export function publishLocalCertificate(record: CertificateRecord): { id: string; token: string; url: string } {

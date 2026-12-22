@@ -70,6 +70,15 @@ When Supabase variables are not configured, **Publish & generate QR** remains av
 
 The authenticated workspace includes a **Profile** screen with the user's email, authentication provider, role, account status, and institution/tenant identifier when available. Logout signs out of the remote Supabase session when configured, clears local auth/session state, removes the current user's draft, resets transient UI state, and returns to the login boundary.
 
+## Cards page
+
+**Save card** on the Aadhaar OCR page saves the filled certificate and lists it on the **Cards** page with its preview, link and QR. The page can be searched by name, address, date of birth, PIN code or application number.
+
+- The certificate record is marked `source: 'ocr'` and is saved like any other certificate, so its card appears on every device the user signs in on.
+- Date of birth, gender and PIN code are not on the certificate. They stay on the device that scanned the card, encrypted with AES-GCM in `OcrDetailsDB` (`src/db/ocrDetails.ts`), and are never part of the published record.
+- The card photo and the Aadhaar number are not saved.
+- Saving a card publishes its certificate: anyone who has the link can see it. Deleting the card deletes the certificate and stops the link.
+
 ## Roles, status, and audit logs
 
 The SQL creates `profiles.role` with `user` and `admin` values. New users receive `user` by default. Promote an administrator only through a protected operational process; do not let a browser form set its own role. The current client allows an owner to revoke their own certificate. For institution-wide admin actions, add an authenticated server-side Edge Function that checks `profiles.role = 'admin'` before revoking or exporting records.

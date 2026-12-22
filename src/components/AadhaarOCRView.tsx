@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, ExternalLink, Eye, FileText, Loader2, Minus, Plus, RotateCcw, RotateCw, Upload, X } from 'lucide-react';
+import { Camera, CheckCircle2, ExternalLink, Eye, FileText, IdCard, Loader2, Minus, Plus, RotateCcw, RotateCw, Upload, X } from 'lucide-react';
 import { CertificateRecord } from '../types';
 import {
   AadhaarData,
@@ -11,7 +11,8 @@ import {
   parseAadhaarOcrText,
   readScore
 } from '../utils/aadhaarParser';
-import { ageFromDob, applyAadhaarToRecord } from '../utils/certificateAutoPopulate';
+import { ageFromDob, applyAadhaarToRecord, newScanRecord } from '../utils/certificateAutoPopulate';
+import { OcrDetails } from '../db/ocrDetails';
 import { CertificateDocument } from './CertificateDocument';
 
 interface AadhaarOCRViewProps {
@@ -22,6 +23,10 @@ interface AadhaarOCRViewProps {
   /** Opens the full form; with a field id, scrolls to and focuses that input. */
   onOpenForm: (fieldId?: string) => void;
   onOpenPreview: () => void;
+  /** True when baseRecord is already in the saved list, so a scan must not overwrite it. */
+  baseIsSaved: boolean;
+  /** Saves the filled certificate and its card, then opens the Cards page. */
+  onSaveCard: (record: CertificateRecord, details: OcrDetails) => Promise<void>;
 }
 
 type Lang = 'eng+tel' | 'eng';
@@ -272,7 +277,7 @@ const CardViewer: React.FC<{ images: string[] }> = ({ images }) => {
 
 // ---------- page ----------
 
-export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onChange, onOpenForm, onOpenPreview }) => {
+export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onChange, onOpenForm, onOpenPreview, baseIsSaved, onSaveCard }) => {
   const [lang, setLang] = useState<Lang>('eng+tel');
   const [status, setStatus] = useState<'idle' | 'reading' | 'done' | 'error'>('idle');
   const [progress, setProgress] = useState(0);
@@ -283,6 +288,8 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
   const [images, setImages] = useState<string[]>([]);
   // The record as it was before the first scan, so one card's values never leak into the next.
   const startRef = useRef<CertificateRecord>(baseRecord);
+  const scanRef = useRef<CertificateRecord>(baseRecord);
+  const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [record, setRecord] = useState<CertificateRecord>(baseRecord);
 
@@ -310,7 +317,7 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
 
   const apply = (next: AadhaarData) => {
     setData(next);
-    const filled = applyAadhaarToRecord(startRef.current, next);
+    const filled = applyAadhaarToRecord(scanRef.current, next);
     setRecord(filled);
     onChange(filled);
   };
@@ -319,7 +326,10 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
     const files = Array.from(list || []).filter((f) => f.type.startsWith('image/')).slice(0, 2);
     if (!files.length) return;
     setImages(files.map((f) => URL.createObjectURL(f)));
-    if (status === 'idle') startRef.current = baseRecord;
+    if (status === 'idle') {
+      startRef.current = baseRecord;
+      scanRef.current = newScanRecord(baseRecord, baseIsSaved);
+    }
     setStatus('reading');
     setProgress(0);
     setEdited(new Set());
@@ -400,6 +410,15 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
     onChange(startRef.current);
   };
 
+  const saveCard = async () => {
+    setSaving(true);
+    try {
+      await onSaveCard(record, { dateOfBirth: data.dateOfBirth, gender: data.gender, pinCode: data.pinCode });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Left border colour: green read clearly, amber needs a check, red not read, blue edited by hand. */
   const tone = (key: FieldKey) => {
     if (edited.has(key)) return 'border-l-4 !border-l-sky-500';
@@ -459,7 +478,7 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
           )}
           <p className="text-[11px] text-slate-500">
             The photo is read on this device and is not uploaded or saved. It is never placed on the certificate. Only the last 4
-            digits of the Aadhaar number are shown, and the number is never added to the certificate.
+            digits of the Aadhaar number are shown, and the number is never saved or added to the certificate.
           </p>
         </div>
       </div>
@@ -531,11 +550,19 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
                     </span>
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                  <button type="button" onClick={() => onOpenForm()} className="gov-btn justify-center flex-1">
+                <div className="pt-2">
+                  <button type="button" onClick={() => void saveCard()} disabled={saving} className="gov-btn gov-btn--primary justify-center w-full text-sm! py-2.5!">
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <IdCard className="w-4 h-4" />} {saving ? 'Saving card…' : 'Save card'}
+                  </button>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    Saves the card with its certificate, link and QR. Anyone who has the link can see the certificate.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <button type="button" onClick={() => onOpenForm()} className="gov-btn gov-btn--secondary justify-center flex-1">
                     <FileText className="w-4 h-4" /> Open full form
                   </button>
-                  <button type="button" onClick={onOpenPreview} className="gov-btn gov-btn--primary justify-center flex-1">
+                  <button type="button" onClick={onOpenPreview} className="gov-btn gov-btn--secondary justify-center flex-1">
                     <Eye className="w-4 h-4" /> Preview &amp; download
                   </button>
                 </div>

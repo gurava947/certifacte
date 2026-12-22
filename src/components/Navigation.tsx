@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { ViewType, UserProfile } from '../types';
-import { FilePlus, Eye, FolderKanban, Sliders, Menu, X, Landmark, LogOut, User, Download, ShieldCheck, Info, Image as ImageIcon } from 'lucide-react';
+import { FilePlus, Eye, FolderKanban, Sliders, Menu, X, Landmark, LogOut, User, Download, ShieldCheck, Info, IdCard, ScanText, Image as ImageIcon } from 'lucide-react';
 
 interface NavigationProps {
   currentView: ViewType;
   onViewChange: (view: ViewType) => void;
   savedCount: number;
+  cardCount: number;
   onQuickPrint: () => void;
   onExportPDF: () => void;
   hasRecord: boolean;
@@ -17,6 +18,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   currentView,
   onViewChange,
   savedCount,
+  cardCount,
   onExportPDF,
   hasRecord,
   user,
@@ -34,7 +36,8 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'verify', label: 'Verify QR', labelTe: 'వెరిఫై', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'profile', label: 'User Profile', labelTe: 'ప్రొఫైల్', icon: <User className="w-4 h-4" /> },
     { id: 'info', label: 'About & Safety', labelTe: 'సమాచారం', icon: <Info className="w-4 h-4" /> },
-    { id: 'aadhaar-ocr', label: 'Aadhaar OCR', labelTe: 'ఆధార్ OCR', icon: <FilePlus className="w-4 h-4" /> }
+    { id: 'aadhaar-ocr', label: 'Aadhaar OCR', labelTe: 'ఆధార్ OCR', icon: <ScanText className="w-4 h-4" /> },
+    { id: 'ocr-cards', label: 'Cards', labelTe: 'కార్డులు', icon: <IdCard className="w-4 h-4" />, badge: cardCount }
   ];
 
   const handleNavClick = (view: ViewType) => {

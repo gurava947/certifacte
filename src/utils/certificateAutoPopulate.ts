@@ -13,6 +13,34 @@ export function ageFromDob(dob?: string, today = new Date()): string {
   return age > 0 && age < 120 ? String(age) : '';
 }
 
+/**
+ * The record a new scan is written to. When the open certificate is already saved it
+ * belongs to someone else, so the scan gets its own id, no application number, and
+ * none of that person's details; the layout, images and fixed texts are kept.
+ */
+export function newScanRecord(base: CertificateRecord, baseIsSaved: boolean): CertificateRecord {
+  if (!baseIsSaved) return { ...base, source: 'ocr' };
+  const now = new Date().toISOString();
+  let record: CertificateRecord = {
+    ...base,
+    id: crypto.randomUUID(),
+    source: 'ocr',
+    status: 'Draft',
+    createdAt: now,
+    updatedAt: now,
+    printStatus: false,
+    lastPrinted: undefined,
+    draftOriginalId: undefined,
+    defaultData: { ...base.defaultData, serialNumber: '' },
+    userApllicationData: { ...base.userApllicationData, applicationNo: '', applicationNoBarCode: '' }
+  };
+  for (const key of ['name', 'age', 'village', 'district', 'state'] as const) record = applyCommonField(record, key, '');
+  return {
+    ...record,
+    approvalCommnet: { ...record.approvalCommnet, approvalCommnetFatherName: '', approvalCommnetDoorNumber: '', approvalCommnetMandal: '' }
+  };
+}
+
 const KINSHIP: Record<string, KinshipPhraseKey> = { 'S/O': 'son_of', 'D/O': 'daughter_of', 'W/O': 'wife_of', 'H/O': 'husband_of' };
 
 /**

@@ -220,6 +220,8 @@ export interface CertificateRecord {
    * the draft later updates the original record instead of creating a duplicate.
    */
   draftOriginalId?: string;
+  /** 'ocr' when the certificate was filled from a scanned card; such records are listed on the Cards page. */
+  source?: 'ocr';
 }
 
 export type PaperSize = 'a4' | 'a3' | 'letter' | 'legal' | 'custom';
@@ -256,4 +258,4 @@ export interface UserProfile {
   institutionId?: string;
 }
 
-export type ViewType = 'new' | 'preview' | 'layout' | 'records' | 'last-output' | 'themes' | 'images' | 'print-settings' | 'info' | 'verify' | 'profile' | 'aadhaar-ocr';
+export type ViewType = 'new' | 'preview' | 'layout' | 'records' | 'last-output' | 'themes' | 'images' | 'print-settings' | 'info' | 'verify' | 'profile' | 'aadhaar-ocr' | 'ocr-cards';

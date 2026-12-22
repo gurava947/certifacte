@@ -1,0 +1,282 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import QRCode from 'qrcode';
+import { Copy, Download, Edit3, ExternalLink, Link2, Loader2, QrCode, ScanText, Search, Share2, Trash2, X } from 'lucide-react';
+import { CertificateRecord } from '../types';
+import { OcrDetails, getOcrDetails } from '../db/ocrDetails';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { getPublishedLinks, publishCertificate, publishLocalCertificate } from '../lib/remoteCertificates';
+import { ageFromDob } from '../utils/certificateAutoPopulate';
+import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
+import { CertificateMiniPreview } from './CertificateMiniPreview';
+
+const PAGE = 12;
+
+interface OcrCardsProps {
+  records: CertificateRecord[];
+  userId: string;
+  /** The card that was just saved: its link is created at once and it is brought into view. */
+  newCardId: string | null;
+  onScan: () => void;
+  onView: (record: CertificateRecord) => void;
+  onEdit: (record: CertificateRecord) => void;
+  onDownload: (record: CertificateRecord) => void;
+  onDelete: (record: CertificateRecord) => void;
+  onToast: (text: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+interface Card {
+  record: CertificateRecord;
+  name: string;
+  relation: string;
+  facts: [string, string][];
+  address: string;
+  searchText: string;
+}
+
+function toCard(record: CertificateRecord, details?: OcrDetails): Card {
+  const person = record.approvalCommentSubject;
+  const home = record.approvalCommnet;
+  const relative = home?.approvalCommnetFatherName?.trim();
+  const name = person?.name?.trim() || 'Name not read';
+  const relation = relative ? `${resolveKinshipPhrase(record.defaultData)}${relative}` : '';
+  const applicationNo = record.userApllicationData?.applicationNoBarCode || record.userApllicationData?.applicationNo || '';
+  const age = ageFromDob(details?.dateOfBirth) || String(person?.age || '');
+  const facts = ([
+    ['Date of birth', details?.dateOfBirth],
+    ['Age', age],
+    ['Gender', details?.gender],
+    ['PIN code', details?.pinCode],
+    ['Application no.', applicationNo]
+  ] as [string, string | undefined][]).filter((f): f is [string, string] => Boolean(f[1]));
+  const address = [home?.approvalCommnetDoorNumber, person?.village, home?.approvalCommnetMandal, person?.district, person?.state]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(', ');
+  return {
+    record, name, relation, facts, address,
+    searchText: [name, relation, address, ...facts.map((f) => f[1])].join(' ').toLowerCase()
+  };
+}
+
+/** Draws the certificate only when its card is near the screen; a full page of them is heavy. */
+const CertificateThumb: React.FC<{ record: CertificateRecord }> = ({ record }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNear(true); }, { rootMargin: '400px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  return <span ref={ref} className="ocr-card__sheet" aria-hidden="true">{near && <CertificateMiniPreview record={record} />}</span>;
+};
+
+const QrImage: React.FC<{ url: string; name: string }> = ({ url, name }) => {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let live = true;
+    // Long demo links need the lowest correction level to stay scannable.
+    QRCode.toDataURL(url, { width: 640, margin: 2, errorCorrectionLevel: url.length > 200 ? 'L' : 'M' })
+      .then((data) => { if (live) setSrc(data); })
+      .catch((err) => console.error('QR could not be drawn', err));
+    return () => { live = false; };
+  }, [url]);
+  return src ? <img src={src} alt={`QR code that opens the certificate of ${name}`} /> : <Loader2 className="w-5 h-5 animate-spin" />;
+};
+
+export const OcrCards: React.FC<OcrCardsProps> = ({
+  records, userId, newCardId, onScan, onView, onEdit, onDownload, onDelete, onToast
+}) => {
+  const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(PAGE);
+  const [details, setDetails] = useState<Record<string, OcrDetails>>({});
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [linksReady, setLinksReady] = useState(!isSupabaseConfigured);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [zoomed, setZoomed] = useState<Card | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const autoLinked = useRef<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    getOcrDetails(userId)
+      .then((found) => { if (live) setDetails(found); })
+      .catch((err) => console.warn('Card details could not be read on this device', err));
+    if (isSupabaseConfigured) {
+      getPublishedLinks()
+        .then((found) => { if (live) setLinks((prev) => ({ ...found, ...prev })); })
+        .catch((err) => console.warn('Certificate links could not be loaded', err))
+        .finally(() => { if (live) setLinksReady(true); });
+    }
+    return () => { live = false; };
+  }, [userId]);
+
+  const createLink = useCallback(async (record: CertificateRecord) => {
+    setBusyId(record.id);
+    try {
+      const { url } = await publishCertificate(record);
+      setLinks((prev) => ({ ...prev, [record.id]: url }));
+    } catch (err) {
+      console.error('Creating the link failed', err);
+      onToast(`Link not created: ${err instanceof Error ? err.message : 'try again'}`, 'error');
+    } finally {
+      setBusyId(null);
+    }
+  }, [onToast]);
+
+  // Demo links are made from the record itself, so every card has one without publishing anything.
+  useEffect(() => {
+    if (isSupabaseConfigured) return;
+    setLinks(Object.fromEntries(records.filter((r) => r.source === 'ocr').map((r) => [r.id, publishLocalCertificate(r).url])));
+  }, [records]);
+
+  // A card that was just saved gets its link and QR without another tap.
+  useEffect(() => {
+    const record = records.find((r) => r.id === newCardId);
+    if (!isSupabaseConfigured || !record || !linksReady || links[record.id] || autoLinked.current === record.id) return;
+    autoLinked.current = record.id;
+    void createLink(record);
+  }, [newCardId, linksReady, links, records, createLink]);
+
+  const cards = useMemo(
+    () => records.filter((r) => r.source === 'ocr').map((r) => toCard(r, details[r.id])),
+    [records, details]
+  );
+  const found = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length ? cards.filter((c) => words.every((w) => c.searchText.includes(w))) : cards;
+  }, [cards, query]);
+
+  useEffect(() => {
+    if (zoomed) dialogRef.current?.showModal?.();
+  }, [zoomed]);
+
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      onToast('Link copied', 'success');
+    } catch {
+      onToast('The browser blocked copying. Press and hold the link to copy it.', 'error');
+    }
+  };
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const share = (card: Card, url: string) => {
+    navigator.share({ title: `Certificate of ${card.name}`, url }).catch(() => { /* closed by the user */ });
+  };
+
+  return (
+    <section className="management-ui gov-page-shell ocr-cards" aria-labelledby="ocr-cards-title">
+      <header className="ocr-cards__head">
+        <h2 id="ocr-cards-title">Cards</h2>
+        <button type="button" onClick={onScan} className="gov-btn gov-btn--primary"><ScanText className="w-4 h-4" /> Scan a card</button>
+        <div className="ocr-cards__search" role="search">
+          <Search className="w-4 h-4" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }}
+            placeholder="Search name, village, district or PIN code"
+            aria-label="Search cards"
+            disabled={!cards.length}
+          />
+          {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X className="w-4 h-4" /></button>}
+        </div>
+        <p role="status">{query ? `${found.length} of ${cards.length} cards` : cards.length === 1 ? '1 card' : `${cards.length} cards`}</p>
+      </header>
+
+      {!cards.length && (
+        <section className="ocr-cards__empty">
+          <h3>No cards yet</h3>
+          <p>Scan a card, check the details, then choose Save card. It appears here with its certificate, link and QR.</p>
+        </section>
+      )}
+      {cards.length > 0 && !found.length && (
+        <section className="ocr-cards__empty">
+          <h3>No card matches “{query}”</h3>
+          <p>Check the spelling, or search by village, district or PIN code.</p>
+        </section>
+      )}
+
+      <ul className="ocr-cards__list">
+        {found.slice(0, shown).map((card) => {
+          const { record, name } = card;
+          const url = links[record.id];
+          return (
+            <li key={record.id} className={`ocr-card${record.id === newCardId ? ' ocr-card--new' : ''}`}>
+              <header className="ocr-card__face">
+                <h3>{name}</h3>
+                {card.relation && <p>{card.relation}</p>}
+                {card.facts.length > 0 && (
+                  <dl>{card.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                )}
+                <address>{card.address || 'Address not read'}</address>
+              </header>
+
+              <section className="ocr-card__sleeve">
+                <figure>
+                  <button type="button" onClick={() => onView(record)} aria-label={`Open the certificate of ${name}`}>
+                    <CertificateThumb record={record} />
+                  </button>
+                  <figcaption>Certificate</figcaption>
+                </figure>
+
+                {url ? (
+                  <figure>
+                    <button type="button" className="ocr-card__qr" onClick={() => setZoomed(card)} aria-label={`Enlarge the QR code of ${name}`}>
+                      <QrImage url={url} name={name} />
+                    </button>
+                    <figcaption>QR, tap to enlarge</figcaption>
+                  </figure>
+                ) : (
+                  <section className="ocr-card__nolink">
+                    {busyId === record.id || !linksReady ? (
+                      <p><Loader2 className="w-4 h-4 animate-spin" /> {linksReady ? 'Creating link…' : 'Loading link…'}</p>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => void createLink(record)} className="gov-btn gov-btn--primary"><QrCode className="w-4 h-4" /> Create link and QR</button>
+                        <p>Anyone who has the link can see the certificate.</p>
+                      </>
+                    )}
+                  </section>
+                )}
+              </section>
+
+              {url && (
+                <p className="ocr-card__link">
+                  <Link2 className="w-4 h-4" aria-hidden="true" />
+                  <a href={url} target="_blank" rel="noreferrer">{url.replace(/^https?:\/\//, '')}</a>
+                  <button type="button" onClick={() => void copy(url)} aria-label={`Copy the link of ${name}`} title="Copy link"><Copy className="w-4 h-4" /></button>
+                  {canShare && <button type="button" onClick={() => share(card, url)} aria-label={`Share the link of ${name}`} title="Share link"><Share2 className="w-4 h-4" /></button>}
+                </p>
+              )}
+
+              <footer>
+                <button type="button" onClick={() => onView(record)}><ExternalLink className="w-4 h-4" /> Open</button>
+                <button type="button" onClick={() => onDownload(record)}><Download className="w-4 h-4" /> PDF</button>
+                <button type="button" onClick={() => onEdit(record)}><Edit3 className="w-4 h-4" /> Edit</button>
+                <button type="button" onClick={() => onDelete(record)} className="ocr-card__delete"><Trash2 className="w-4 h-4" /> Delete</button>
+              </footer>
+            </li>
+          );
+        })}
+      </ul>
+      {found.length > shown && (
+        <button type="button" onClick={() => setShown((n) => n + PAGE)} className="gov-btn gov-btn--secondary ocr-cards__more">
+          Show more ({found.length - shown} left)
+        </button>
+      )}
+
+      {zoomed && links[zoomed.record.id] && (
+        <dialog ref={dialogRef} className="ocr-qr-dialog" aria-label={`QR code of ${zoomed.name}`} onClose={() => setZoomed(null)}
+          onClick={(e) => { if (e.target === e.currentTarget) dialogRef.current?.close(); }}>
+          <section>
+            <h3>{zoomed.name}</h3>
+            <QrImage url={links[zoomed.record.id]} name={zoomed.name} />
+            <p>Scan with a phone camera to open the certificate.</p>
+            <button type="button" onClick={() => dialogRef.current?.close()} className="gov-btn gov-btn--secondary">Close</button>
+          </section>
+        </dialog>
+      )}
+    </section>
+  );
+};

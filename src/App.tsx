@@ -7,7 +7,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { CertificateRecord, PrintSettings, ViewType, UserProfile, ThemeSettings, BorderSettings, CertificateImages } from './types';
 import { defaultPrintSettings, createInitialRecord, createBlankRecord, defaultUser } from './utils/defaultData';
 import {
-  getAllCertificates,
   saveCertificate,
   deleteCertificate,
   getLastCertificateId,
@@ -32,6 +31,8 @@ import { QRCodeVerification } from './components/QRCodeVerification';
 import { VerifyCertificatePanel } from './components/VerifyCertificatePanel';
 import { UserProfileView } from './components/UserProfileView';
 import { AadhaarOCRView } from './components/AadhaarOCRView';
+import { OcrCards } from './components/OcrCards';
+import { OcrDetails, deleteOcrDetails, saveOcrDetails } from './db/ocrDetails';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { Printer, Edit3, Save, Sliders, Palette, Clock, Sparkles, Download } from 'lucide-react';
 import { exportDocumentToPDF, printCertificateNativeDOM } from './utils/pdfExport';
@@ -72,6 +73,7 @@ export default function App() {
   const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const [showExportPDFModal, setShowExportPDFModal] = useState<boolean>(false);
   const [recordToDelete, setRecordToDelete] = useState<CertificateRecord | null>(null);
+  const [newCardId, setNewCardId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [savedSettingsIndicator, setSavedSettingsIndicator] = useState(false);
 
@@ -243,10 +245,8 @@ export default function App() {
     setCurrentRecord(updatedRecord);
     
     try {
-      await persistRecord(updatedRecord);
-      const activeUserId = currentUser?.id || defaultUser.id;
-      const updatedList = await getAllCertificates(activeUserId);
-      setRecords(updatedList);
+      const saved = await persistRecord(updatedRecord);
+      setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
     } catch (err) {
       console.error('Failed to update print status:', err);
       addToast('Failed to update print status', 'error');
@@ -300,15 +300,35 @@ export default function App() {
         userId: activeUserId
       };
       const saved = await persistRecord(recordWithUser);
-      const updatedList = await getAllCertificates(activeUserId);
-      setRecords(updatedList);
+      setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
       setCurrentRecord(saved);
       setLastOutputRecord(saved);
       setIsEditing(false);
       addToast(isEditing ? 'Certificate record updated' : 'Certificate saved to IndexedDB', 'success');
     } catch (err) {
       console.error('Save failed:', err);
-      addToast('Error saving certificate record', 'error');
+      addToast(err instanceof Error ? `Certificate not saved: ${err.message}` : 'Error saving certificate record', 'error');
+    }
+  };
+
+  // Save a scanned card: its certificate, plus the details kept only on this device
+  const handleSaveOcrCard = async (record: CertificateRecord, details: OcrDetails) => {
+    const activeUserId = currentUser?.id || defaultUser.id;
+    try {
+      const saved = await persistRecord({ ...record, userId: activeUserId, source: 'ocr' });
+      await saveOcrDetails(saved.id, activeUserId, details).catch((err) => {
+        console.warn('Date of birth, gender and PIN code were not saved on this device', err);
+      });
+      setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+      setCurrentRecord(saved);
+      setLastOutputRecord(saved);
+      setNewCardId(saved.id);
+      setCurrentView('ocr-cards');
+      window.scrollTo(0, 0);
+      addToast('Card saved', 'success');
+    } catch (err) {
+      console.error('Saving the card failed:', err);
+      addToast(err instanceof Error ? `Card not saved: ${err.message}` : 'Card not saved', 'error');
     }
   };
 
@@ -347,10 +367,8 @@ export default function App() {
     setCurrentRecord(updatedRecord);
     
     try {
-      await persistRecord(updatedRecord);
-      const activeUserId = currentUser?.id || defaultUser.id;
-      const updatedList = await getAllCertificates(activeUserId);
-      setRecords(updatedList);
+      const saved = await persistRecord(updatedRecord);
+      setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
     } catch (err) {
       console.error('Failed to update print status:', err);
       addToast('Failed to update print status', 'error');
@@ -374,7 +392,9 @@ export default function App() {
       if (isSupabaseConfigured && supabase) {
         await deleteRemoteCertificate(recordToDelete);
       }
-      const updatedList = await getAllCertificates(activeUserId);
+      await deleteOcrDetails(recordToDelete.id).catch((err) => console.warn('Card details were not removed', err));
+      // Take it off the list in place: the local store misses records saved on other devices.
+      const updatedList = records.filter((r) => r.id !== recordToDelete.id);
       setRecords(updatedList);
 
       // If deleted current viewed record, pick first available or blank
@@ -442,11 +462,9 @@ export default function App() {
         onViewChange={(view) => {
           setCurrentView(view);
           window.scrollTo(0, 0);
-          requestAnimationFrame(() => {
-            document.getElementById('app-main-content')?.scrollIntoView({ block: 'start', behavior: 'auto' });
-          });
         }}
         savedCount={records.length}
+        cardCount={records.filter((r) => r.source === 'ocr').length}
         onQuickPrint={handlePrint}
         onExportPDF={handleExportPDF}
         hasRecord={!!currentRecord}
@@ -704,6 +722,24 @@ export default function App() {
               }
             }}
             onOpenPreview={() => setCurrentView('preview')}
+            baseIsSaved={records.some((r) => r.id === currentRecord.id)}
+            onSaveCard={handleSaveOcrCard}
+          />
+        )}
+        {currentView === 'ocr-cards' && (
+          <OcrCards
+            records={records}
+            userId={currentUser.id}
+            newCardId={newCardId}
+            onScan={() => setCurrentView('aadhaar-ocr')}
+            onView={handleViewRecord}
+            onEdit={handleEditRecord}
+            onDownload={(rec) => {
+              setCurrentRecord(rec);
+              setShowExportPDFModal(true);
+            }}
+            onDelete={(rec) => setRecordToDelete(rec)}
+            onToast={addToast}
           />
         )}
       </main>
