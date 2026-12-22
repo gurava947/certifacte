@@ -136,20 +136,23 @@ export default function App() {
     return saveRemoteCertificate(localRecord);
   }, []);
 
-  // Initialize Database on user login or change
+  // Load the records when someone signs in. Supabase announces the same user again on every token
+  // refresh and each time the tab or phone app comes back to the front; loading then would replace
+  // what is being typed, so this follows the user's id only.
+  const signedInId = currentUser?.id;
   useEffect(() => {
-    if (!currentUser) return;
+    if (!signedInId) return;
 
     async function loadData() {
       try {
-        const { initialRecord: localInitialRecord, records: localRecords } = await initializeDatabase(currentUser!.id);
+        const { initialRecord: localInitialRecord, records: localRecords } = await initializeDatabase(signedInId!);
         let allRecords = localRecords;
         if (isSupabaseConfigured && supabase) {
           const remoteRecords = await getRemoteCertificates();
           allRecords = remoteRecords;
         }
         setRecords(allRecords);
-        const firstRecord = allRecords[0] || localInitialRecord || createInitialRecord(currentUser!.id);
+        const firstRecord = allRecords[0] || localInitialRecord || createInitialRecord(signedInId!);
         setCurrentRecord(firstRecord);
         setLastOutputRecord(firstRecord);
       } catch (err) {
@@ -158,7 +161,7 @@ export default function App() {
       }
     }
     loadData();
-  }, [currentUser, addToast]);
+  }, [signedInId, addToast]);
 
   // Load last output when navigating to 'last-output'
   useEffect(() => {
@@ -479,6 +482,7 @@ export default function App() {
           <CertificateForm
             currentRecord={currentRecord}
             userId={currentUser?.id}
+            onChange={setCurrentRecord}
             onGeneratePreview={handleGeneratePreview}
             onSave={handleSaveRecord}
             onClear={handleClearForm}

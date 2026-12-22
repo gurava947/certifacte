@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { withCleanAddress } from '../utils/certificateAutoPopulate';
+import { CertificateDocument } from './CertificateDocument';
 import { DEMO_INSTITUTE, DEMO_TITLE, ownHeadings } from '../utils/ownHeading';
 import {
   CertificateRecord,
@@ -44,6 +45,8 @@ import {
 interface CertificateFormProps {
   currentRecord: CertificateRecord | null;
   userId?: string;
+  /** Called with every edit, so the preview shows it however it is opened. */
+  onChange: (record: CertificateRecord) => void;
   onGeneratePreview: (record: CertificateRecord) => void;
   onSave: (record: CertificateRecord) => void;
   onClear: () => void;
@@ -53,6 +56,7 @@ interface CertificateFormProps {
 export const CertificateForm: React.FC<CertificateFormProps> = ({
   currentRecord,
   userId,
+  onChange,
   onGeneratePreview,
   onSave,
   onClear,
@@ -71,6 +75,9 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
   const sigFileRef = useRef<HTMLInputElement>(null);
   const barcodeFileRef = useRef<HTMLInputElement>(null);
+  /** The record as it last came in, and as it last went out: only real edits are passed on. */
+  const receivedRef = useRef<CertificateRecord>(formData);
+  const sentRef = useRef<CertificateRecord | null>(null);
   const formDataRef = useRef<CertificateRecord>(formData);
   const isDirtyRef = useRef<boolean>(isDirty);
 
@@ -85,14 +92,22 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
   // When currentRecord prop changes (e.g. user clicked Edit in Saved Records), update local form state
   useEffect(() => {
-    if (currentRecord) {
-      setFormData(withCleanAddress(stripLegacySampleValues(currentRecord)));
+    if (currentRecord && currentRecord !== sentRef.current) {
+      const received = withCleanAddress(stripLegacySampleValues(currentRecord));
+      receivedRef.current = received;
+      setFormData(received);
       if (currentRecord.updatedAt) {
         setLastAutoSaveTime(formatTimeHHMMSS(currentRecord.updatedAt));
       }
       setIsDirty(false);
     }
   }, [currentRecord]);
+
+  useEffect(() => {
+    if (formData === receivedRef.current || formData === sentRef.current) return;
+    sentRef.current = formData;
+    onChange(formData);
+  }, [formData, onChange]);
 
   // Format timestamp to HH:MM:SS
   const formatTimeHHMMSS = (isoString?: string | Date) => {
@@ -190,6 +205,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
   // Handlers for nested state updates (all mark form as dirty)
   const headings = ownHeadings(formData);
+  // Typing stays quick on slow phones: the certificate is redrawn just after the letters appear.
+  const previewData = useDeferredValue(formData);
 
   const handleDefaultDataChange = (field: keyof DefaultData, value: string) => {
     setIsDirty(true);
@@ -743,6 +760,19 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 className="gov-input"
               />
             </div>
+          </div>
+        </div>
+
+        <div className="gov-section">
+          <div className="gov-section__head">
+            <Eye className="w-5 h-5" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Live preview</h3>
+              <p className="text-xs text-slate-500">The certificate changes as you type.</p>
+            </div>
+          </div>
+          <div className="gov-section__body p-2! max-w-4xl mx-auto overflow-x-auto">
+            <CertificateDocument renderMode="Preview" record={previewData} />
           </div>
         </div>
 
