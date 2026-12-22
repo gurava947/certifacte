@@ -24,6 +24,10 @@ export interface PublicVerificationResult {
   payload?: Record<string, unknown>;
 }
 
+function certificateStatus(record: CertificateRecord): RemoteCertificateStatus {
+  return record.status === 'Revoked' ? 'revoked' : record.status === 'Expired' ? 'expired' : 'active';
+}
+
 const LOCAL_VERIFICATION_PREFIX = 'certificate-demo-verification:';
 
 function encodeDemoPayload(value: PublicVerificationResult) {
@@ -56,8 +60,70 @@ function publicPayload(record: CertificateRecord): Record<string, unknown> {
     title: record.defaultData?.certifacteHeading || 'Certificate',
     issuedAt: record.createdAt,
     expiresAt: null,
-    status: record.status === 'Revoked' ? 'revoked' : record.status === 'Expired' ? 'expired' : 'active'
+    status: certificateStatus(record)
   };
+}
+
+export async function getRemoteCertificates(): Promise<CertificateRecord[]> {
+  const client = requireSupabase();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in is required to load certificates.');
+
+  const { data, error } = await client
+    .from('certificates')
+    .select('payload, updated_at')
+    .eq('owner_id', auth.user.id)
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+
+  return (data || [])
+    .map((row) => row.payload as CertificateRecord)
+    .filter((record) => Boolean(record?.id));
+}
+
+export async function saveRemoteCertificate(record: CertificateRecord): Promise<CertificateRecord> {
+  const client = requireSupabase();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in is required to save certificates.');
+
+  const payload: CertificateRecord = { ...record, userId: auth.user.id, status: record.status || 'Saved' };
+  const number = certificateNumber(payload);
+  const { data, error } = await client
+    .from('certificates')
+    .upsert(
+      {
+        owner_id: auth.user.id,
+        certificate_number: number,
+        status: certificateStatus(payload),
+        title: payload.defaultData?.certifacteHeading || 'Certificate',
+        issued_at: payload.createdAt || null,
+        payload
+      },
+      { onConflict: 'owner_id,certificate_number' }
+    )
+    .select('payload')
+    .single();
+  if (error) throw error;
+  return (data?.payload as CertificateRecord) || payload;
+}
+
+export async function deleteRemoteCertificate(record: CertificateRecord): Promise<void> {
+  const client = requireSupabase();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in is required to delete certificates.');
+
+  const { data: rows, error: findError } = await client
+    .from('certificates')
+    .select('id, payload')
+    .eq('owner_id', auth.user.id)
+    .eq('certificate_number', certificateNumber(record));
+  if (findError) throw findError;
+  const ids = (rows || [])
+    .filter((row) => (row.payload as CertificateRecord | null)?.id === record.id)
+    .map((row) => row.id);
+  if (!ids.length) return;
+  const { error } = await client.from('certificates').delete().in('id', ids);
+  if (error) throw error;
 }
 
 export function verificationUrl(token: string) {

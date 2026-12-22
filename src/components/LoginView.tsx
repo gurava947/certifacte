@@ -152,9 +152,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                 {mode === 'reset' ? 'Back to sign in' : 'Forgot password?'}
               </button>
             </div>
-            <button type="button" disabled={isBusy} onClick={() => onLogin(localUser(defaultUser.email, defaultUser.name, 'guest'))} className="gov-btn gov-btn--secondary w-full gov-inset-card">
-              <KeyRound className="w-3.5 h-3.5" /> Continue in local demo mode
-            </button>
+            {!isSupabaseConfigured && (
+              <button type="button" disabled={isBusy} onClick={() => onLogin(localUser(defaultUser.email, defaultUser.name, 'guest'))} className="gov-btn gov-btn--secondary w-full gov-inset-card">
+                <KeyRound className="w-3.5 h-3.5" /> Continue in local demo mode
+              </button>
+            )}
             <p className="text-[11px] text-center text-[var(--gov-muted)] flex items-center justify-center gap-1">
               <Lock className="w-3 h-3" /> Session-protected workspace
             </p>

@@ -36,6 +36,11 @@ import { ToastContainer, ToastMessage } from './components/Toast';
 import { Printer, Edit3, Save, Sliders, Palette, Clock, Sparkles, Download } from 'lucide-react';
 import { exportDocumentToPDF, printCertificateNativeDOM } from './utils/pdfExport';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import {
+  deleteRemoteCertificate,
+  getRemoteCertificates,
+  saveRemoteCertificate
+} from './lib/remoteCertificates';
 
 const PRINT_SETTINGS_KEY = 'certificatePrintSettings';
 const AUTH_USER_KEY = 'certificateAuthUser';
@@ -73,14 +78,22 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
     let mounted = true;
-    const applySessionUser = (user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null) => {
+    const applySessionUser = (
+      user: {
+        id: string;
+        email?: string;
+        app_metadata?: Record<string, unknown>;
+        user_metadata?: Record<string, unknown>;
+      } | null
+    ) => {
       if (!mounted) return;
+      const provider = String(user?.app_metadata?.provider || user?.user_metadata?.provider || 'email');
       setCurrentUser(user ? {
         id: user.id,
         name: String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Authenticated user'),
         email: user.email || '',
         avatarUrl: typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : undefined,
-        authProvider: 'google',
+        authProvider: provider === 'google' ? 'google' : provider === 'magic_link' ? 'magic_link' : 'email',
         role: 'user',
         accountStatus: 'active'
       } : null);
@@ -115,19 +128,31 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const persistRecord = useCallback(async (record: CertificateRecord): Promise<CertificateRecord> => {
+    const localRecord = await saveCertificate(record);
+    if (!isSupabaseConfigured || !supabase) return localRecord;
+    return saveRemoteCertificate(localRecord);
+  }, []);
+
   // Initialize Database on user login or change
   useEffect(() => {
     if (!currentUser) return;
 
     async function loadData() {
       try {
-        const { initialRecord, records: allRecords } = await initializeDatabase(currentUser!.id);
+        const { initialRecord: localInitialRecord, records: localRecords } = await initializeDatabase(currentUser!.id);
+        let allRecords = localRecords;
+        if (isSupabaseConfigured && supabase) {
+          const remoteRecords = await getRemoteCertificates();
+          allRecords = remoteRecords;
+        }
         setRecords(allRecords);
-        setCurrentRecord(initialRecord);
-        setLastOutputRecord(initialRecord);
+        const firstRecord = allRecords[0] || localInitialRecord || createInitialRecord(currentUser!.id);
+        setCurrentRecord(firstRecord);
+        setLastOutputRecord(firstRecord);
       } catch (err) {
         console.error('Failed to initialize database:', err);
-        addToast('Database notice: operating with fallback storage', 'info');
+        addToast(err instanceof Error ? `Database connection failed: ${err.message}` : 'Database connection failed', 'error');
       }
     }
     loadData();
@@ -218,7 +243,7 @@ export default function App() {
     setCurrentRecord(updatedRecord);
     
     try {
-      await saveCertificate(updatedRecord);
+      await persistRecord(updatedRecord);
       const activeUserId = currentUser?.id || defaultUser.id;
       const updatedList = await getAllCertificates(activeUserId);
       setRecords(updatedList);
@@ -274,7 +299,7 @@ export default function App() {
         ...recordToSave,
         userId: activeUserId
       };
-      const saved = await saveCertificate(recordWithUser);
+      const saved = await persistRecord(recordWithUser);
       const updatedList = await getAllCertificates(activeUserId);
       setRecords(updatedList);
       setCurrentRecord(saved);
@@ -322,7 +347,7 @@ export default function App() {
     setCurrentRecord(updatedRecord);
     
     try {
-      await saveCertificate(updatedRecord);
+      await persistRecord(updatedRecord);
       const activeUserId = currentUser?.id || defaultUser.id;
       const updatedList = await getAllCertificates(activeUserId);
       setRecords(updatedList);
@@ -346,6 +371,9 @@ export default function App() {
     try {
       const activeUserId = currentUser?.id || defaultUser.id;
       await deleteCertificate(recordToDelete.id, activeUserId);
+      if (isSupabaseConfigured && supabase) {
+        await deleteRemoteCertificate(recordToDelete);
+      }
       const updatedList = await getAllCertificates(activeUserId);
       setRecords(updatedList);
 

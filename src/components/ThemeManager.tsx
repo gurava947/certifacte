@@ -391,7 +391,7 @@ export const ThemeManager: React.FC<ThemeManagerProps> = ({
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                 {[
-                  { id: 'zigzag', label: 'Wavy Police-Paper Edge', desc: 'Smooth hand-drawn ripple outline (AP Police watermark style)' },
+                  { id: 'zigzag', label: 'Police-Paper Double Edge', desc: 'Straight outer line with an irregular inner security-paper zigzag' },
                   { id: 'scalloped', label: 'Scalloped Lace', desc: 'Rounded lace-edge scallops' },
                   { id: 'floral', label: 'Floral Garland', desc: 'Small flower clusters along edges' },
                   { id: 'beaded', label: 'Beaded Trim', desc: 'Evenly spaced bead dots' },

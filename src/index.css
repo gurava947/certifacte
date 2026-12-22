@@ -971,9 +971,11 @@ body {
 
 .sing {
     width: 100px;
+    max-height: 32px;
     height: auto;
+    object-fit: contain;
     display: block;
-    margin: 4px 0;
+    margin: 2px 0 1px;
 }
 
 .text {

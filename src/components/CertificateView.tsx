@@ -820,13 +820,23 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 >
                   {record.signatureData?.certifiedByLabel || 'Certified By'}
                 </p>
-                <p
-                  {...getInteractiveProps('signatureImage')}
-                  className={`text ${getInteractiveProps('signatureImage').className || ''}`}
-                  style={getElementStyle('signatureImage')}
-                >
-                  Unsigned
-                </p>
+                {record.signatureData?.signatureImage ? (
+                  <img
+                    {...getInteractiveProps('signatureImage')}
+                    src={record.signatureData.signatureImage}
+                    alt="Authorized signature"
+                    className={`sing ${getInteractiveProps('signatureImage').className || ''}`}
+                    style={getElementStyle('signatureImage')}
+                  />
+                ) : (
+                  <p
+                    {...getInteractiveProps('signatureImage')}
+                    className={`text ${getInteractiveProps('signatureImage').className || ''}`}
+                    style={getElementStyle('signatureImage')}
+                  >
+                    Unsigned
+                  </p>
+                )}
                 <p
                   {...getInteractiveProps('signatureName')}
                   className={`text ${getInteractiveProps('signatureName').className || ''}`}

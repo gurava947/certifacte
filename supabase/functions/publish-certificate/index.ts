@@ -1,3 +1,4 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const cors = {
@@ -32,9 +33,12 @@ Deno.serve(async (request) => {
 
   const payload = { record };
   const canonical = JSON.stringify({ certificateNumber, payload });
-  const signature = await sign(canonical, Deno.env.get('CERTIFICATE_SIGNING_SECRET')!);
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data, error } = await admin.from('certificates').upsert({ owner_id: user.id, certificate_number: certificateNumber, title: String(record.defaultData?.certifacteHeading || 'Demo Certificate'), status: 'active', issued_at: new Date().toISOString(), payload: record, signature, signature_algorithm: 'HMAC-SHA-256' }, { onConflict: 'owner_id,certificate_number' }).select('id, verification_token, signature').single();
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const signingSecret = Deno.env.get('CERTIFICATE_SIGNING_SECRET') || serviceRoleKey;
+  if (!serviceRoleKey || !signingSecret) return json({ error: 'Function signing is not configured' }, 500);
+  const signature = await sign(canonical, signingSecret);
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceRoleKey);
+  const { data, error } = await admin.from('certificates').upsert({ owner_id: user.id, certificate_number: certificateNumber, title: String(record.defaultData?.certifacteHeading || 'Certificate'), status: record.status === 'Revoked' ? 'revoked' : record.status === 'Expired' ? 'expired' : 'active', issued_at: typeof record.createdAt === 'string' ? record.createdAt : new Date().toISOString(), payload: { ...record, userId: user.id }, signature, signature_algorithm: 'HMAC-SHA-256' }, { onConflict: 'owner_id,certificate_number' }).select('id, verification_token, signature').single();
   if (error) return json({ error: error.message }, 400);
   await admin.from('audit_logs').insert({ actor_id: user.id, certificate_id: data.id, action: 'published', metadata: { signature_algorithm: 'HMAC-SHA-256' } });
   return json(data);
