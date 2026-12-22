@@ -13,9 +13,11 @@ export interface AadhaarData {
   gender: '' | 'Male' | 'Female' | 'Transgender';
   relation: '' | Relation;
   relativeName: string;
-  /** Door number plus street/landmark parts of the address. */
+  /** The door or house number alone; street and landmark parts of the address are not taken. */
   doorNumber: string;
   village: string;
+  /** Most cards do not print it, so it is often typed by hand. */
+  panchayati: string;
   mandal: string;
   district: string;
   state: string;
@@ -35,7 +37,7 @@ export interface OcrWord {
 
 export const emptyAadhaarData = (): AadhaarData => ({
   name: '', dateOfBirth: '', gender: '', relation: '', relativeName: '', doorNumber: '',
-  village: '', mandal: '', district: '', state: '', pinCode: '', aadhaarLast4: ''
+  village: '', panchayati: '', mandal: '', district: '', state: '', pinCode: '', aadhaarLast4: ''
 });
 
 export const STATES = [
@@ -104,8 +106,9 @@ function findName(lines: string[]): string {
   return '';
 }
 
-const LABELS: [RegExp, 'village' | 'mandal' | 'district' | 'state' | 'post' | 'pin'][] = [
+const LABELS: [RegExp, 'village' | 'panchayati' | 'mandal' | 'district' | 'state' | 'post' | 'pin'][] = [
   [/^(?:VTC|Village|Vill|Town|City)\s*[:.\-]\s*(.+)$/i, 'village'],
+  [/^(?:Grama?\s*)?(?:Panchayat(?:h|i|hi)?|G\.?\s?P)\s*[:.\-]\s*(.+)$/i, 'panchayati'],
   [/^(?:Sub\s*District|Mandal|Mdl|Tehsil|Taluka?|Tq)\s*[:.\-]\s*(.+)$/i, 'mandal'],
   [/^(?:District|Dist|Dt)\s*[:.\-]\s*(.+)$/i, 'district'],
   [/^State\s*[:.\-]\s*(.+)$/i, 'state'],
@@ -115,8 +118,18 @@ const LABELS: [RegExp, 'village' | 'mandal' | 'district' | 'state' | 'post' | 'p
 const MANDAL_SUFFIX = /^(.+?)\s*(?:Mandal(?:am)?|Mdl|\(M\)|Tehsil|Taluka?|Tq)\.?$/i;
 const DISTRICT_SUFFIX = /^(.+?)\s*(?:Dist(?:rict)?|Dt|\(D\))\.?$/i;
 const VILLAGE_SUFFIX = /^(.+?)\s*\(V\)\.?$/i;
+const PANCHAYATI_SUFFIX = /^(.+?)\s*(?:(?:Grama?\s*)?Panchayat(?:h|i|hi)?|\(\s*G\.?\s?P\.?\s*\))\.?$/i;
 const DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door\s*No|House\s*No|Plot\s*No|Flat\s*No|#)\s*[:.\-]?\s*(.+)$/i;
+const MAIN_DOOR = /^(?:D\.?\s?No|H\.?\s?No|Door|House)/i;
 const STREET = /\b(?:Road|Rd|Street|St|Nagar|Colony|Lane|Cross|Main|Near|Opp|Opposite|Behind|Layout|Apartments?|Apts?|Block|Floor|Ward|Bazar|Bazaar|Circle|Junction|Temple|School)\b/i;
+
+/** "D.No. 1-23/A, Main Street" gives "1-23/A"; empty when there is no number. */
+export function doorNumberOf(text: string): string {
+  const value = text.trim().replace(DOOR, '$1');
+  const exact = value.match(/^\d+[A-Za-z]?(?:\s?[-/]\s?(?:\d+[A-Za-z]?|[A-Za-z]{1,2}))*(?![A-Za-z0-9]|\s?[-/]\s?\w)/);
+  // OCR sometimes glues the street on: "1-23Main"
+  return (exact || value.match(/^\d+(?:[-/]\d+)+/))?.[0].replace(/\s/g, '') || '';
+}
 
 function stateIn(part: string): string {
   const p = part.toLowerCase().replace(/\s+/g, ' ');
@@ -143,7 +156,6 @@ function parseAddress(text: string, out: AadhaarData) {
 
   let parts = addr.split(/[,;]/).map(tidy).filter(Boolean);
   const rest: string[] = [];
-  const street: string[] = [];
   let post = '';
 
   for (let i = 0; i < parts.length; i++) {
@@ -167,8 +179,10 @@ function parseAddress(text: string, out: AadhaarData) {
       continue;
     }
     const door = p.match(DOOR);
-    if (door || /^\d+[\-/]\d+(?:[\-/]\d+)*[A-Za-z]?$/.test(p)) {
-      out.doorNumber = tidy(door ? door[1] : p);
+    // Unlabelled, "1-23" or "1-23 Main Street" is a door number and "45" alone is; "5 Ward" is not.
+    if (door || /^\d+[A-Za-z]?(?:\s?[-/]|$)/.test(p)) {
+      const number = doorNumberOf(p) || (door ? tidy(door[1]) : '');
+      if (number && (!out.doorNumber || MAIN_DOOR.test(p))) out.doorNumber = number;
       continue;
     }
     const st = stateIn(p);
@@ -176,10 +190,11 @@ function parseAddress(text: string, out: AadhaarData) {
       out.state = out.state || st;
       continue;
     }
+    if ((p.match(PANCHAYATI_SUFFIX)) && !out.panchayati) { out.panchayati = tidy(p.match(PANCHAYATI_SUFFIX)![1]); continue; }
     if ((p.match(MANDAL_SUFFIX)) && !out.mandal) { out.mandal = tidy(p.match(MANDAL_SUFFIX)![1]); continue; }
     if ((p.match(DISTRICT_SUFFIX)) && !out.district) { out.district = tidy(p.match(DISTRICT_SUFFIX)![1]); continue; }
     if ((p.match(VILLAGE_SUFFIX)) && !out.village) { out.village = tidy(p.match(VILLAGE_SUFFIX)![1]); continue; }
-    if (STREET.test(p) || /\d/.test(p)) { street.push(p); continue; }
+    if (STREET.test(p) || /\d/.test(p)) continue;
     rest.push(p);
   }
 
@@ -190,8 +205,6 @@ function parseAddress(text: string, out: AadhaarData) {
   if (!out.mandal && pool.length >= 2) out.mandal = pool.pop()!;
   if (!out.village && pool.length) out.village = pool.pop()!;
   if (!out.village && post) out.village = post;
-  street.unshift(...pool);
-  if (street.length) out.doorNumber = [out.doorNumber, ...street].filter(Boolean).join(', ');
 }
 
 /** Lowest word confidence among the words of each value. */

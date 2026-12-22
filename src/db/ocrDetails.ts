@@ -1,6 +1,6 @@
 /**
  * Details from a scanned card that the certificate itself does not hold: date of
- * birth, gender and PIN code. They stay on this device, encrypted with AES-GCM.
+ * birth, gender, panchayati and PIN code. They stay on this device, encrypted with AES-GCM.
  * They are kept apart from the certificate record because a published record can
  * be read by anyone who has its link. The Aadhaar number is never stored.
  */
@@ -8,6 +8,8 @@ export interface OcrDetails {
   dateOfBirth: string;
   gender: string;
   pinCode: string;
+  /** Missing on cards saved before this field existed. */
+  panchayati?: string;
 }
 
 interface StoredDetails {

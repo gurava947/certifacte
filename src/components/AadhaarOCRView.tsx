@@ -38,12 +38,13 @@ const FIELDS: { key: FieldKey; label: string; formId?: string; placeholder?: str
   { key: 'gender', label: 'Gender', formId: 'form-kinship-key' },
   { key: 'relation', label: 'Relation', formId: 'form-kinship-key' },
   { key: 'relativeName', label: 'Father / Husband / Guardian', formId: 'form-appr-father' },
-  { key: 'doorNumber', label: 'Door No. / Street', formId: 'form-appr-door', wide: true },
+  { key: 'doorNumber', label: 'Door No.', formId: 'form-appr-door' },
   { key: 'village', label: 'Village / Town', formId: 'form-common-village' },
+  { key: 'panchayati', label: 'Panchayati', placeholder: 'Type it if the card does not have it' },
   { key: 'mandal', label: 'Mandal', formId: 'form-appr-mandal' },
   { key: 'district', label: 'District', formId: 'form-common-district' },
-  { key: 'state', label: 'State', formId: 'form-common-state' },
-  { key: 'pinCode', label: 'PIN Code' }
+  { key: 'pinCode', label: 'PIN Code' },
+  { key: 'state', label: 'State (certificate only)', formId: 'form-common-state' }
 ];
 
 const SELECTS: Partial<Record<FieldKey, { value: string; label: string }[]>> = {
@@ -413,7 +414,7 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
   const saveCard = async () => {
     setSaving(true);
     try {
-      await onSaveCard(record, { dateOfBirth: data.dateOfBirth, gender: data.gender, pinCode: data.pinCode });
+      await onSaveCard(record, { dateOfBirth: data.dateOfBirth, gender: data.gender, pinCode: data.pinCode, panchayati: data.panchayati });
     } finally {
       setSaving(false);
     }

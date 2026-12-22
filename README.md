@@ -75,7 +75,8 @@ The authenticated workspace includes a **Profile** screen with the user's email,
 **Save card** on the Aadhaar OCR page saves the filled certificate and lists it on the **Cards** page with its preview, link and QR. The page can be searched by name, address, date of birth, PIN code or application number.
 
 - The certificate record is marked `source: 'ocr'` and is saved like any other certificate, so its card appears on every device the user signs in on.
-- Date of birth, gender and PIN code are not on the certificate. They stay on the device that scanned the card, encrypted with AES-GCM in `OcrDetailsDB` (`src/db/ocrDetails.ts`), and are never part of the published record.
+- The address on a card has six parts: door number, village, panchayati, mandal, district and PIN code. Street and landmark are not read from the card. State is read for the certificate text only. Most cards do not print the panchayati, so it can be typed on the OCR page or on the card.
+- Date of birth, gender, panchayati and PIN code are not on the certificate. They stay on the device that scanned the card, encrypted with AES-GCM in `OcrDetailsDB` (`src/db/ocrDetails.ts`), and are never part of the published record.
 - The card photo and the Aadhaar number are not saved.
 - Saving a card publishes its certificate: anyone who has the link can see it. Deleting the card deletes the certificate and stops the link.
 

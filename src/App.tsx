@@ -317,7 +317,7 @@ export default function App() {
     try {
       const saved = await persistRecord({ ...record, userId: activeUserId, source: 'ocr' });
       await saveOcrDetails(saved.id, activeUserId, details).catch((err) => {
-        console.warn('Date of birth, gender and PIN code were not saved on this device', err);
+        console.warn('Date of birth, gender, panchayati and PIN code were not saved on this device', err);
       });
       setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
       setCurrentRecord(saved);

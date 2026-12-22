@@ -2,9 +2,10 @@ import React, { startTransition, useCallback, useEffect, useMemo, useRef, useSta
 import QRCode from 'qrcode';
 import { Copy, Download, Edit3, ExternalLink, Link2, Loader2, QrCode, ScanText, Search, Share2, Trash2, X } from 'lucide-react';
 import { CertificateRecord } from '../types';
-import { OcrDetails, getOcrDetails } from '../db/ocrDetails';
+import { OcrDetails, getOcrDetails, saveOcrDetails } from '../db/ocrDetails';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getPublishedLinks, publishCertificate, publishLocalCertificate } from '../lib/remoteCertificates';
+import { doorNumberOf } from '../utils/aadhaarParser';
 import { ageFromDob } from '../utils/certificateAutoPopulate';
 import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
 import { CertificateMiniPreview } from './CertificateMiniPreview';
@@ -24,12 +25,15 @@ interface OcrCardsProps {
   onToast: (text: string, type?: 'success' | 'error' | 'info') => void;
 }
 
+type DeviceField = 'panchayati' | 'pinCode';
+
 interface Card {
   record: CertificateRecord;
   name: string;
   /** Label and value of each detail that is known. */
   person: [string, string][];
-  address: [string, string][];
+  /** Always these six, in this order. Those with a field are kept on this device and edited on the card. */
+  address: { label: string; value: string; field?: DeviceField }[];
   searchText: string;
 }
 
@@ -48,30 +52,50 @@ function toCard(record: CertificateRecord, details?: OcrDetails): Card {
     ['Gender', details?.gender],
     ['Application no.', applicationNo]
   ]);
-  const address = known([
-    ['Door no.', home?.approvalCommnetDoorNumber],
-    ['Village', subject?.village],
-    ['Mandal', home?.approvalCommnetMandal],
-    ['District', subject?.district],
-    ['State', subject?.state],
-    ['PIN code', details?.pinCode]
-  ]);
+  const door = home?.approvalCommnetDoorNumber?.trim() || '';
+  const address: Card['address'] = [
+    { label: 'Door no.', value: doorNumberOf(door) || door },
+    { label: 'Village', value: subject?.village?.trim() || '' },
+    { label: 'Panchayati', value: details?.panchayati || '', field: 'panchayati' },
+    { label: 'Mandal', value: home?.approvalCommnetMandal?.trim() || '' },
+    { label: 'District', value: subject?.district?.trim() || '' },
+    { label: 'PIN code', value: details?.pinCode || '', field: 'pinCode' }
+  ];
   return {
     record, name, person, address,
-    searchText: [name, ...[...person, ...address].map(([, value]) => value)].join(' ').toLowerCase()
+    searchText: [name, ...person.map(([, value]) => value), ...address.map((a) => a.value)].join(' ').toLowerCase()
   };
 }
 
-const DetailList: React.FC<{ title: string; items: [string, string][] }> = ({ title, items }) => (
-  <section>
-    <h4>{title}</h4>
-    {items.length ? (
-      <ul>{items.map(([label, value]) => <li key={label}><span>{label}</span> {value}</li>)}</ul>
-    ) : (
-      <p>Not read</p>
-    )}
-  </section>
-);
+/** Panchayati and PIN code are not on the certificate form, so they are typed right here. */
+const EditableValue: React.FC<{ label: string; name: string; field: DeviceField; value: string; onSave: (value: string) => Promise<void> }> = ({
+  label, name, field, value, onSave
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null) {
+    return (
+      <>
+        {value}{' '}
+        <button type="button" onClick={() => setDraft(value)} aria-label={`${value ? 'Change' : 'Add'} the ${label} of ${name}`}>
+          {value ? <Edit3 className="w-3.5 h-3.5" /> : 'Add'}
+        </button>
+      </>
+    );
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void onSave(draft.trim()).then(() => setDraft(null), () => { /* already reported; keep the text */ }); }}>
+      <input
+        autoFocus
+        value={draft}
+        aria-label={`${label} of ${name}`}
+        onChange={(e) => setDraft(field === 'pinCode' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setDraft(null); }}
+        {...(field === 'pinCode' ? { inputMode: 'numeric', pattern: '[0-9]{6}', title: 'A PIN code has 6 digits' } : { maxLength: 60 })}
+      />
+      <button type="submit">Save</button>
+    </form>
+  );
+};
 
 /** Draws the certificate only when its card is near the screen, and after the card has settled; a page of them is heavy. */
 const CertificateThumb: React.FC<{ record: CertificateRecord }> = ({ record }) => {
@@ -175,6 +199,21 @@ export const OcrCards: React.FC<OcrCardsProps> = ({
     if (zoomed) dialogRef.current?.showModal?.();
   }, [zoomed]);
 
+  const saveDetail = async (id: string, field: DeviceField, value: string) => {
+    try {
+      // Read the saved copy first, so an edit made before the page finished loading loses nothing.
+      const saved = (await getOcrDetails(userId))[id];
+      const next: OcrDetails = { dateOfBirth: '', gender: '', pinCode: '', ...saved, [field]: value };
+      await saveOcrDetails(id, userId, next);
+      setDetails((prev) => ({ ...prev, [id]: next }));
+      onToast('Address updated', 'success');
+    } catch (err) {
+      console.error('Saving the address failed', err);
+      onToast('Address not saved on this device. Try again.', 'error');
+      throw err;
+    }
+  };
+
   const copy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
@@ -229,8 +268,23 @@ export const OcrCards: React.FC<OcrCardsProps> = ({
             <li key={record.id} className={`ocr-card${record.id === newCardId ? ' ocr-card--new' : ''}`}>
               <header className="ocr-card__face">
                 <h3>{name}</h3>
-                <DetailList title="Person" items={card.person} />
-                <DetailList title="Address" items={card.address} />
+                <section>
+                  <h4>Person</h4>
+                  <ul>{card.person.map(([label, value]) => <li key={label}><span>{label}</span> {value}</li>)}</ul>
+                </section>
+                <section>
+                  <h4>Address</h4>
+                  <ul>
+                    {card.address.map(({ label, value, field }) => (
+                      <li key={label}>
+                        <span>{label}</span>{' '}
+                        {field
+                          ? <EditableValue label={label} name={name} field={field} value={value} onSave={(next) => saveDetail(record.id, field, next)} />
+                          : value || <em>Not read</em>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               </header>
 
               <section className="ocr-card__sleeve">
