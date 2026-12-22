@@ -117,7 +117,7 @@ export const PDFExportModal: React.FC<PDFExportModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/70 p-4 sm:p-6 overflow-y-auto">
       <div className="management-ui gov-section gov-section--meta w-full max-w-2xl overflow-hidden flex flex-col my-auto shadow-2xl">
         
         {/* Header */}

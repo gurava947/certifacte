@@ -1598,3 +1598,54 @@ div#root:nth-of-type(1) > div#app-root:nth-of-type(1) > main:nth-of-type(1) > di
 .ocr-qr-dialog img { width: 100%; height: auto; }
 .ocr-qr-dialog p { margin: 0; font-size: 0.8125rem; color: var(--gov-muted); }
 .ocr-qr-dialog .gov-btn { min-height: 44px; padding-inline: 1.5rem; }
+
+/* ---------- Motion: page change, menus, dialogs, hover and press. Entrances and scroll are in utils/motion.ts ---------- */
+@keyframes page-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+.gov-nav-link { position: relative; }
+.gov-nav-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0.6rem 0;
+  height: 2px;
+  background: var(--gov-saffron);
+  transform: scaleX(0);
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  #app-main-content > * { animation: page-in 220ms ease-out backwards; }
+  .gov-nav-mobile-drawer { animation: drop-in 200ms ease-out; }
+  .ocr-card__sheet > *, .ocr-card__qr > img { animation: fade-in 320ms ease-out; }
+  .gov-toast { animation: rise-in 280ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .fixed.inset-0 { animation: fade-in 180ms ease-out; }
+  .fixed.inset-0 > :first-child { animation: rise-in 280ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .ocr-qr-dialog[open] { animation: rise-in 280ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .ocr-qr-dialog[open]::backdrop { animation: fade-in 180ms ease-out; }
+
+  .gov-btn { transition: transform 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, opacity 160ms ease-out; }
+  .gov-btn > svg:not(.animate-spin), .gov-nav-link > svg, .ocr-card > footer svg { transition: transform 200ms ease-out; }
+  .gov-nav-link { transition: background-color 160ms ease-out, color 160ms ease-out; }
+  .gov-nav-link::after { transition: transform 220ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .gov-input { transition: border-color 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out; }
+  .gov-section { transition: box-shadow 220ms ease-out; }
+  .gov-record-card, .ocr-card { transition: transform 240ms cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 240ms ease-out, border-color 240ms ease-out; }
+  .ocr-card__sheet, .ocr-card__qr { transition: transform 280ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .ocr-card > footer button, .ocr-card__link button { transition: background-color 160ms ease-out, transform 120ms ease-out; }
+
+  :is(.gov-btn, .ocr-card > footer button, .ocr-card__link button, .gov-record-card button):active:not(:disabled) { transform: scale(0.97); transition-duration: 60ms; }
+
+  /* Hover only where there is a real pointer, so a tap on a phone does not leave things lifted. */
+  @media (hover: hover) and (pointer: fine) {
+    .gov-btn:hover:not(:disabled, :active) { transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(10, 45, 69, 0.6); }
+    .gov-btn:hover:not(:disabled) > svg:not(.animate-spin), .gov-nav-link:hover > svg, .ocr-card > footer button:hover svg { transform: scale(1.12); }
+    .gov-nav-link:hover::after { transform: scaleX(1); }
+    .gov-section:hover { box-shadow: 0 6px 20px -12px rgba(15, 61, 92, 0.35); }
+    .gov-record-card:hover { transform: translateY(-2px); }
+    .ocr-card:hover { transform: translateY(-4px); box-shadow: 0 22px 38px -22px rgba(10, 45, 69, 0.65); }
+    .ocr-card:hover .ocr-card__sheet { transform: translateY(-8px); }
+    .ocr-card__qr:hover { transform: scale(1.04); }
+  }
+}

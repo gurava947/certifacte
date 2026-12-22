@@ -21,6 +21,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
   return (
     <div
       ref={containerRef}
+      data-reveal={renderMode === 'Preview' ? '' : undefined}
       className="w-full max-w-full overflow-x-auto flex justify-center px-2 sm:px-4 md:px-6 py-2"
     >
       <div

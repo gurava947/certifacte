@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Download, Edit3, ExternalLink, Link2, Loader2, QrCode, ScanText, Search, Share2, Trash2, X } from 'lucide-react';
 import { CertificateRecord } from '../types';
@@ -58,29 +58,38 @@ function toCard(record: CertificateRecord, details?: OcrDetails): Card {
   };
 }
 
-/** Draws the certificate only when its card is near the screen; a full page of them is heavy. */
+/** Draws the certificate only when its card is near the screen, and after the card has settled; a page of them is heavy. */
 const CertificateThumb: React.FC<{ record: CertificateRecord }> = ({ record }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');
   useEffect(() => {
     if (near || !ref.current) return;
-    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNear(true); }, { rootMargin: '400px' });
+    let timer = 0;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      timer = window.setTimeout(() => startTransition(() => setNear(true)), 450);
+    }, { rootMargin: '600px' });
     io.observe(ref.current);
-    return () => io.disconnect();
+    return () => { io.disconnect(); window.clearTimeout(timer); };
   }, [near]);
   return <span ref={ref} className="ocr-card__sheet" aria-hidden="true">{near && <CertificateMiniPreview record={record} />}</span>;
 };
 
-const QrImage: React.FC<{ url: string; name: string }> = ({ url, name }) => {
+/** Drawn as SVG on the card, which is quick; `savable` gives a PNG that a phone can save or share. */
+const QrImage: React.FC<{ url: string; name: string; savable?: boolean }> = ({ url, name, savable }) => {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let live = true;
     // Long demo links need the lowest correction level to stay scannable.
-    QRCode.toDataURL(url, { width: 640, margin: 2, errorCorrectionLevel: url.length > 200 ? 'L' : 'M' })
+    const options = { width: 640, margin: 2, errorCorrectionLevel: url.length > 200 ? 'L' : 'M' } as const;
+    (savable
+      ? QRCode.toDataURL(url, options)
+      : QRCode.toString(url, { ...options, type: 'svg' }).then((svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
       .then((data) => { if (live) setSrc(data); })
       .catch((err) => console.error('QR could not be drawn', err));
     return () => { live = false; };
-  }, [url]);
+  }, [url, savable]);
   return src ? <img src={src} alt={`QR code that opens the certificate of ${name}`} /> : <Loader2 className="w-5 h-5 animate-spin" />;
 };
 
@@ -271,7 +280,7 @@ export const OcrCards: React.FC<OcrCardsProps> = ({
           onClick={(e) => { if (e.target === e.currentTarget) dialogRef.current?.close(); }}>
           <section>
             <h3>{zoomed.name}</h3>
-            <QrImage url={links[zoomed.record.id]} name={zoomed.name} />
+            <QrImage url={links[zoomed.record.id]} name={zoomed.name} savable />
             <p>Scan with a phone camera to open the certificate.</p>
             <button type="button" onClick={() => dialogRef.current?.close()} className="gov-btn gov-btn--secondary">Close</button>
           </section>

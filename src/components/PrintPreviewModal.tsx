@@ -45,7 +45,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-8">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 sm:p-8">
       <div className="bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-xl shadow-2xl flex flex-col overflow-hidden">
         
         {/* Header */}

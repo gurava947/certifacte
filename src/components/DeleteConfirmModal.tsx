@@ -21,7 +21,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   const applicantName = record.approvalCommentSubject?.name || record.approvalCommnet?.approvalCommnetName || 'Applicant';
 
   return (
-    <div className="management-ui fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="management-ui fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
       <div className="gov-section gov-section--signature max-w-md w-full overflow-hidden">
         <div className="gov-section__body space-y-4">
           <div className="flex items-start justify-between gap-3">

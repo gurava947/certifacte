@@ -24,7 +24,7 @@ export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-center justify-between p-3.5 rounded-xl shadow-lg border backdrop-blur-md text-xs font-medium transition-all animate-in slide-in-from-bottom-2 ${
+            className={`pointer-events-auto flex items-center justify-between p-3.5 rounded-xl shadow-lg border text-xs font-medium gov-toast ${
               isSuccess
                 ? 'bg-[var(--gov-navy-dark)]/95 text-white border-[var(--gov-green)]'
                 : isError
