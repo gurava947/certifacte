@@ -256,4 +256,4 @@ export interface UserProfile {
   institutionId?: string;
 }
 
-export type ViewType = 'new' | 'preview' | 'layout' | 'records' | 'last-output' | 'themes' | 'images' | 'print-settings' | 'info' | 'verify' | 'profile';
+export type ViewType = 'new' | 'preview' | 'layout' | 'records' | 'last-output' | 'themes' | 'images' | 'print-settings' | 'info' | 'verify' | 'profile' | 'aadhaar-ocr';

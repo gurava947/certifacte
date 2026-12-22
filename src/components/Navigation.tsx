@@ -33,7 +33,8 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'records', label: 'Saved Records', labelTe: 'రికార్డులు', icon: <FolderKanban className="w-4 h-4" />, badge: savedCount },
     { id: 'verify', label: 'Verify QR', labelTe: 'వెరిఫై', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'profile', label: 'User Profile', labelTe: 'ప్రొఫైల్', icon: <User className="w-4 h-4" /> },
-    { id: 'info', label: 'About & Safety', labelTe: 'సమాచారం', icon: <Info className="w-4 h-4" /> }
+    { id: 'info', label: 'About & Safety', labelTe: 'సమాచారం', icon: <Info className="w-4 h-4" /> },
+    { id: 'aadhaar-ocr', label: 'Aadhaar OCR', labelTe: 'ఆధార్ OCR', icon: <FilePlus className="w-4 h-4" /> }
   ];
 
   const handleNavClick = (view: ViewType) => {

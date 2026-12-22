@@ -1514,3 +1514,10 @@ div#root:nth-of-type(1) > div#app-root:nth-of-type(1) > main:nth-of-type(1) > di
 /* Spread the body down the A4 page so no large blank is left above the footer. */
 .certificate #main-conatiner { gap: 46px; }
 .certificate .inspetor-sing-conatiner { margin-top: 36px; }
+
+/* Field reached from an Aadhaar OCR "Form" link */
+.ocr-jump {
+  outline: 3px solid #0ea5e9;
+  outline-offset: 2px;
+  transition: outline-color 1.5s;
+}

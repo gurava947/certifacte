@@ -31,6 +31,7 @@ import { InfoPanel } from './components/InfoPanel';
 import { QRCodeVerification } from './components/QRCodeVerification';
 import { VerifyCertificatePanel } from './components/VerifyCertificatePanel';
 import { UserProfileView } from './components/UserProfileView';
+import { AadhaarOCRView } from './components/AadhaarOCRView';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { Printer, Edit3, Save, Sliders, Palette, Clock, Sparkles, Download } from 'lucide-react';
 import { exportDocumentToPDF, printCertificateNativeDOM } from './utils/pdfExport';
@@ -653,6 +654,30 @@ export default function App() {
         {currentView === 'verify' && <VerifyCertificatePanel />}
         {currentView === 'profile' && <UserProfileView user={currentUser} onLogout={handleLogout} />}
         {currentView === 'info' && <InfoPanel />}
+        {currentView === 'aadhaar-ocr' && (
+          <AadhaarOCRView
+            baseRecord={currentRecord}
+            onChange={setCurrentRecord}
+            onOpenForm={(fieldId?: string) => {
+              setCurrentView('new');
+              if (fieldId) {
+                // wait for the form to mount, then bring the matching input into view
+                let tries = 0;
+                const focus = () => {
+                  const el = document.getElementById(fieldId) as HTMLElement | null;
+                  if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.focus({ preventScroll: true });
+                    el.classList.add('ocr-jump');
+                    setTimeout(() => el.classList.remove('ocr-jump'), 2000);
+                  } else if (tries++ < 20) setTimeout(focus, 50);
+                };
+                setTimeout(focus, 0);
+              }
+            }}
+            onOpenPreview={() => setCurrentView('preview')}
+          />
+        )}
       </main>
 
       <footer className="gov-footer">
