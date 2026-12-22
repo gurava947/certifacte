@@ -101,6 +101,28 @@ function prepare(bitmap: ImageBitmap, rotate: Rotation, binarize: boolean): HTML
   return canvas;
 }
 
+/**
+ * Starts the OCR engine for one language choice. Assets are self-hosted under
+ * /tesseract, so OCR works even when the default jsdelivr CDN is unreachable.
+ */
+async function startEngine(lang: Lang, onProgress: (percent: number) => void) {
+  const { createWorker } = await import('tesseract.js');
+  const base = `${window.location.origin}/tesseract`;
+  return createWorker(lang, 1, {
+    // Load the worker straight from our own origin. The default wraps it in a blob:
+    // URL, which the site's Content-Security-Policy (script-src 'self') blocks.
+    workerPath: `${base}/worker.min.js`,
+    workerBlobURL: false,
+    // A folder, not a file: tesseract.js then picks the fastest build this device
+    // supports (relaxed SIMD, SIMD, or plain), which is about 3x quicker than plain.
+    corePath: base,
+    langPath: `${base}/lang`,
+    logger: (m: { status: string; progress: number }) => {
+      if (m.status === 'recognizing text') onProgress(Math.round(m.progress * 100));
+    }
+  });
+}
+
 function wordsOf(data: any): OcrWord[] {
   const out: OcrWord[] = [];
   for (const b of data?.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || [])
@@ -266,6 +288,26 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
 
   useEffect(() => () => images.forEach((u) => URL.revokeObjectURL(u)), [images]);
 
+  // The engine starts loading when this page opens and is reused for every card,
+  // so the download is usually finished by the time a photo has been chosen.
+  const engineRef = useRef<{ lang: Lang; worker: ReturnType<typeof startEngine> } | null>(null);
+  const stopEngine = () => {
+    engineRef.current?.worker.then((w) => w.terminate()).catch(() => {});
+    engineRef.current = null;
+  };
+  const getEngine = () => {
+    if (engineRef.current?.lang !== lang) {
+      stopEngine();
+      const worker = startEngine(lang, setProgress);
+      engineRef.current = { lang, worker };
+      // A failed start is reported when a photo is read; forget it so the next try starts fresh.
+      worker.catch(() => { if (engineRef.current?.worker === worker) engineRef.current = null; });
+    }
+    return engineRef.current!.worker;
+  };
+  useEffect(() => { void getEngine().catch(() => {}); }, [lang]);
+  useEffect(() => stopEngine, []);
+
   const apply = (next: AadhaarData) => {
     setData(next);
     const filled = applyAadhaarToRecord(startRef.current, next);
@@ -281,46 +323,42 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
     setStatus('reading');
     setProgress(0);
     setEdited(new Set());
-    setMessage('Loading OCR engine…');
+    setMessage('Loading OCR engine… (the first time takes longer)');
 
     try {
-      const { createWorker } = await import('tesseract.js');
-      // Assets are self-hosted under /tesseract so OCR keeps working even when the
-      // default jsdelivr CDN (worker/core/language data) is blocked or unreachable.
-      // Load the worker straight from our own origin. The default wraps it in a blob:
-      // URL, which the site's Content-Security-Policy (script-src 'self') blocks.
-      const worker = await createWorker(lang, 1, {
-        workerPath: `${window.location.origin}/tesseract/worker.min.js`,
-        workerBlobURL: false,
-        corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
-        langPath: `${window.location.origin}/tesseract/lang`,
-        logger: (m: { status: string; progress: number }) => {
-          if (m.status === 'recognizing text') setProgress(Math.round(m.progress * 100));
-        }
-      });
+      const worker = await getEngine();
       const texts: string[] = [];
       const words: OcrWord[] = [];
-      try {
-        for (const [fi, file] of files.entries()) {
-          const bitmap = await loadBitmap(file);
-          // Plain photo first. A binarised copy and the three rotations run only
-          // when the previous pass read too little; the best pass wins.
-          const passes: [Rotation, boolean][] = [[0, false], [0, true], [90, false], [270, false], [180, false]];
-          let best = { score: -1, text: '', words: [] as OcrWord[] };
-          for (const [pi, [rotate, bin]] of passes.entries()) {
-            setMessage(`Reading photo ${fi + 1} of ${files.length}${pi ? ` (try ${pi + 1}: ${bin ? 'sharper contrast' : `turned ${rotate}°`})` : ''}…`);
-            const res = await worker.recognize(prepare(bitmap, rotate, bin), {}, { blocks: true, text: true });
-            const w = wordsOf(res.data);
-            const score = readScore(parseAadhaarOcrText(res.data.text, w)) * 100 + (res.data.confidence || 0);
-            if (score > best.score) best = { score, text: res.data.text, words: w };
-            if (best.score >= 400) break;
+      for (const [fi, file] of files.entries()) {
+        const bitmap = await loadBitmap(file);
+        let best = { score: -1, confidence: 0, complete: false, text: '', words: [] as OcrWord[] };
+        let tries = 0;
+        const read = async (rotate: Rotation, bin: boolean) => {
+          tries++;
+          setProgress(0);
+          setMessage(`Reading photo ${fi + 1} of ${files.length}${tries > 1 ? ` (try ${tries}: ${bin ? 'sharper contrast' : `turned ${rotate}°`})` : ''}…`);
+          const res = await worker.recognize(prepare(bitmap, rotate, bin), {}, { blocks: true, text: true });
+          const w = wordsOf(res.data);
+          const fields = parseAadhaarOcrText(res.data.text, w);
+          const confidence = res.data.confidence || 0;
+          const score = readScore(fields) * 100 + confidence;
+          // The front of a card holds only these three, so do not keep retrying for more.
+          const complete = readScore(fields) >= 4 || Boolean(fields.name && fields.dateOfBirth && fields.gender);
+          if (score > best.score) best = { score, confidence, complete, text: res.data.text, words: w };
+        };
+        // Plain photo first. Text that reads poorly usually means the photo is sideways,
+        // so rotations run only then; a high-contrast copy is the last resort.
+        await read(0, false);
+        if (best.confidence < 60) {
+          for (const turn of [90, 270, 180] as const) {
+            if (best.complete) break;
+            await read(turn, false);
           }
-          bitmap.close();
-          texts.push(best.text);
-          words.push(...best.words);
         }
-      } finally {
-        await worker.terminate();
+        if (!best.complete) await read(0, true);
+        bitmap.close();
+        texts.push(best.text);
+        words.push(...best.words);
       }
       const { confidence: conf, ...parsed } = parseAadhaarOcrText(texts.join('\n'), words);
       if (!hasUsefulData(parsed)) {
@@ -334,6 +372,7 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
       setMessage('');
     } catch (err) {
       console.error('Aadhaar OCR failed', err);
+      stopEngine();
       setStatus('error');
       const reason = err instanceof Error ? err.message : String(err || 'OCR engine file did not load');
       setMessage(

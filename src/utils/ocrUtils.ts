@@ -5,7 +5,7 @@ import Tesseract from 'tesseract.js';
 const TESSERACT_ASSET_OPTIONS = {
   workerPath: `${window.location.origin}/tesseract/worker.min.js`,
   workerBlobURL: false, // a blob: worker is blocked by the site's Content-Security-Policy
-  corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
+  corePath: `${window.location.origin}/tesseract`, // a folder: the fastest supported build is picked
   langPath: `${window.location.origin}/tesseract/lang`
 };
 
