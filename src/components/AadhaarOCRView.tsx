@@ -285,7 +285,12 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
 
     try {
       const { createWorker } = await import('tesseract.js');
+      // Assets are self-hosted under /tesseract so OCR keeps working even when the
+      // default jsdelivr CDN (worker/core/language data) is blocked or unreachable.
       const worker = await createWorker(lang, 1, {
+        workerPath: `${window.location.origin}/tesseract/worker.min.js`,
+        corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
+        langPath: `${window.location.origin}/tesseract/lang`,
         logger: (m: { status: string; progress: number }) => {
           if (m.status === 'recognizing text') setProgress(Math.round(m.progress * 100));
         }

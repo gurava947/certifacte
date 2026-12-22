@@ -1,5 +1,13 @@
 import Tesseract from 'tesseract.js';
 
+// Self-hosted worker/core/language assets (see public/tesseract) so OCR keeps
+// working even when the default jsdelivr CDN is blocked or unreachable.
+const TESSERACT_ASSET_OPTIONS = {
+  workerPath: `${window.location.origin}/tesseract/worker.min.js`,
+  corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
+  langPath: `${window.location.origin}/tesseract/lang`
+};
+
 /**
  * Extract text from an image file using Tesseract.js OCR
  * @param file - The image file to process
@@ -14,7 +22,7 @@ export async function extractTextFromImage(
   data: any;
   confidence: number;
 }> {
-  const worker = await Tesseract.createWorker(language);
+  const worker = await Tesseract.createWorker(language, 1, TESSERACT_ASSET_OPTIONS);
   
   try {
     // For File objects, we need to convert to a path/URL first
@@ -51,7 +59,7 @@ export async function extractTextFromImageUrl(
   data: any;
   confidence: number;
 }> {
-  const worker = await Tesseract.createWorker(language);
+  const worker = await Tesseract.createWorker(language, 1, TESSERACT_ASSET_OPTIONS);
   
   try {
     const result = await worker.recognize(imageUrl);

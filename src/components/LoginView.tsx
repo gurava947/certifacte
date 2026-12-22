@@ -46,7 +46,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     run(async () => {
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-        if (error) throw error;
+        if (error) {
+          if (/provider is not enabled/i.test(error.message)) {
+            throw new Error('Google sign-in is not enabled on this project yet. Enable it in Supabase → Authentication → Sign In / Providers → Google, or sign in with email/password or a magic link below.');
+          }
+          throw error;
+        }
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 350));

@@ -1,0 +1,3 @@
+# Vendored Tesseract.js runtime assets (self-hosted OCR worker/core/language data).
+# These are minified/binary build artifacts and must never be line-ending normalized.
+public/tesseract/** -text
