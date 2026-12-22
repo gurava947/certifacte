@@ -27,36 +27,51 @@ interface OcrCardsProps {
 interface Card {
   record: CertificateRecord;
   name: string;
-  relation: string;
-  facts: [string, string][];
-  address: string;
+  /** Label and value of each detail that is known. */
+  person: [string, string][];
+  address: [string, string][];
   searchText: string;
 }
 
 function toCard(record: CertificateRecord, details?: OcrDetails): Card {
-  const person = record.approvalCommentSubject;
+  const subject = record.approvalCommentSubject;
   const home = record.approvalCommnet;
-  const relative = home?.approvalCommnetFatherName?.trim();
-  const name = person?.name?.trim() || 'Name not read';
-  const relation = relative ? `${resolveKinshipPhrase(record.defaultData)}${relative}` : '';
+  const name = subject?.name?.trim() || 'Name not read';
   const applicationNo = record.userApllicationData?.applicationNoBarCode || record.userApllicationData?.applicationNo || '';
-  const age = ageFromDob(details?.dateOfBirth) || String(person?.age || '');
-  const facts = ([
+  const age = ageFromDob(details?.dateOfBirth) || String(subject?.age || '');
+  const known = (items: [string, string | undefined][]) =>
+    items.map(([label, value]): [string, string] => [label, value?.trim() || '']).filter(([, value]) => value);
+  const person = known([
+    [resolveKinshipPhrase(record.defaultData).trim(), home?.approvalCommnetFatherName],
     ['Date of birth', details?.dateOfBirth],
     ['Age', age],
     ['Gender', details?.gender],
-    ['PIN code', details?.pinCode],
     ['Application no.', applicationNo]
-  ] as [string, string | undefined][]).filter((f): f is [string, string] => Boolean(f[1]));
-  const address = [home?.approvalCommnetDoorNumber, person?.village, home?.approvalCommnetMandal, person?.district, person?.state]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(', ');
+  ]);
+  const address = known([
+    ['Door no.', home?.approvalCommnetDoorNumber],
+    ['Village', subject?.village],
+    ['Mandal', home?.approvalCommnetMandal],
+    ['District', subject?.district],
+    ['State', subject?.state],
+    ['PIN code', details?.pinCode]
+  ]);
   return {
-    record, name, relation, facts, address,
-    searchText: [name, relation, address, ...facts.map((f) => f[1])].join(' ').toLowerCase()
+    record, name, person, address,
+    searchText: [name, ...[...person, ...address].map(([, value]) => value)].join(' ').toLowerCase()
   };
 }
+
+const DetailList: React.FC<{ title: string; items: [string, string][] }> = ({ title, items }) => (
+  <section>
+    <h4>{title}</h4>
+    {items.length ? (
+      <ul>{items.map(([label, value]) => <li key={label}><span>{label}</span> {value}</li>)}</ul>
+    ) : (
+      <p>Not read</p>
+    )}
+  </section>
+);
 
 /** Draws the certificate only when its card is near the screen, and after the card has settled; a page of them is heavy. */
 const CertificateThumb: React.FC<{ record: CertificateRecord }> = ({ record }) => {
@@ -214,11 +229,8 @@ export const OcrCards: React.FC<OcrCardsProps> = ({
             <li key={record.id} className={`ocr-card${record.id === newCardId ? ' ocr-card--new' : ''}`}>
               <header className="ocr-card__face">
                 <h3>{name}</h3>
-                {card.relation && <p>{card.relation}</p>}
-                {card.facts.length > 0 && (
-                  <dl>{card.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-                )}
-                <address>{card.address || 'Address not read'}</address>
+                <DetailList title="Person" items={card.person} />
+                <DetailList title="Address" items={card.address} />
               </header>
 
               <section className="ocr-card__sleeve">
