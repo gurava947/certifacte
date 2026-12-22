@@ -287,8 +287,11 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
       const { createWorker } = await import('tesseract.js');
       // Assets are self-hosted under /tesseract so OCR keeps working even when the
       // default jsdelivr CDN (worker/core/language data) is blocked or unreachable.
+      // Load the worker straight from our own origin. The default wraps it in a blob:
+      // URL, which the site's Content-Security-Policy (script-src 'self') blocks.
       const worker = await createWorker(lang, 1, {
         workerPath: `${window.location.origin}/tesseract/worker.min.js`,
+        workerBlobURL: false,
         corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
         langPath: `${window.location.origin}/tesseract/lang`,
         logger: (m: { status: string; progress: number }) => {
@@ -332,7 +335,12 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
     } catch (err) {
       console.error('Aadhaar OCR failed', err);
       setStatus('error');
-      setMessage('OCR failed. Check the internet connection (language data downloads on first use).');
+      const reason = err instanceof Error ? err.message : String(err || 'OCR engine file did not load');
+      setMessage(
+        /network|fetch|load/i.test(reason)
+          ? `OCR files could not be downloaded. Check the internet connection and try again. (${reason})`
+          : `OCR failed: ${reason}`
+      );
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }

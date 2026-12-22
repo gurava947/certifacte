@@ -4,6 +4,7 @@ import Tesseract from 'tesseract.js';
 // working even when the default jsdelivr CDN is blocked or unreachable.
 const TESSERACT_ASSET_OPTIONS = {
   workerPath: `${window.location.origin}/tesseract/worker.min.js`,
+  workerBlobURL: false, // a blob: worker is blocked by the site's Content-Security-Policy
   corePath: `${window.location.origin}/tesseract/tesseract-core-lstm.wasm.js`,
   langPath: `${window.location.origin}/tesseract/lang`
 };
