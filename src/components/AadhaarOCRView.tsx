@@ -113,7 +113,7 @@ function prepare(bitmap: ImageBitmap, rotate: Rotation, binarize: boolean): HTML
  */
 async function startEngine(lang: Lang, onProgress: (percent: number) => void) {
   const { createWorker } = await import('tesseract.js');
-  const base = `${window.location.origin}/tesseract`;
+  const base = new URL("./tesseract", window.location.href.split("?")[0]).href;
   return createWorker(lang, 1, {
     // Load the worker straight from our own origin. The default wraps it in a blob:
     // URL, which the site's Content-Security-Policy (script-src 'self') blocks.
@@ -396,6 +396,12 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
     }
   };
 
+  const runTest = async (...names: string[]) => {
+    const dt = new DataTransfer();
+    for (const n of names) dt.items.add(new File([await (await fetch(`./ocrtest/${n}.jpg`)).blob()], `${n}.jpg`, { type: 'image/jpeg' }));
+    await readFiles(dt.files);
+  };
+
   const edit = (key: FieldKey, value: string) => {
     setEdited((s) => new Set(s).add(key));
     apply({ ...data, [key]: value } as AadhaarData);
@@ -432,6 +438,7 @@ export const AadhaarOCRView: React.FC<AadhaarOCRViewProps> = ({ baseRecord, onCh
 
   return (
     <div className="gov-page-shell max-w-7xl space-y-5">
+      <p><button type="button" onClick={() => void runTest('front', 'back')}>TEST Ravi</button> <button type="button" onClick={() => void runTest('sita')}>TEST Sita</button></p>
       <div className="gov-section gov-section--applicant">
         <div className="gov-section__head">
           <Camera className="w-5 h-5" />
