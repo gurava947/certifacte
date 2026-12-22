@@ -46,7 +46,7 @@ export const VerifyCertificatePanel: React.FC = () => {
   const fullRecord = asFullCertificateRecord(result?.payload);
 
   return (
-    <section className={`management-ui gov-page-shell ${fullRecord ? 'max-w-4xl' : 'max-w-2xl'}`} aria-labelledby="verify-heading">
+    <section className={`management-ui gov-page-shell ${fullRecord ? 'max-w-5xl' : 'max-w-2xl'}`} aria-labelledby="verify-heading">
       <div className="gov-section gov-section--verify">
         <div className="gov-section__head">
           <ShieldCheck className="h-6 w-6" />
@@ -91,43 +91,54 @@ export const VerifyCertificatePanel: React.FC = () => {
           {result && (
             <div className="mt-4 gov-section gov-section--application border-l-[5px]">
               <div className="gov-section__body">
-                <div className="flex items-center gap-2 font-bold text-[var(--accent-application)]">
-                  <CheckCircle2 className="h-5 w-5" /> Record found
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold text-[var(--accent-application)]">
+                    <CheckCircle2 className="h-5 w-5" /> Verified certificate
+                  </div>
+                  <span className="rounded-full border border-[var(--accent-application)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--accent-application)]">
+                    {result.status}
+                  </span>
                 </div>
-                <dl className="mt-4 grid gap-2 sm:grid-cols-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-[var(--gov-muted)]">Certificate number</dt>
-                    <dd className="font-semibold">{result.certificate_number}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[var(--gov-muted)]">Status</dt>
-                    <dd className="font-semibold uppercase">{result.status}</dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-xs text-[var(--gov-muted)]">Title</dt>
-                    <dd className="font-semibold">{result.title}</dd>
-                  </div>
-                </dl>
+
                 {fullRecord ? (
-                  <div className="mt-4">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--gov-muted)]">
-                      Certificate preview
-                    </p>
-                    <div className="w-full bg-slate-200 p-3 rounded-xl border border-slate-300 flex items-center justify-center overflow-visible">
-                      <div
-                        className="a4-sheet-preview relative bg-white shadow-xl rounded-sm"
-                        style={{ width: '100%', maxWidth: '620px', aspectRatio: '210 / 297', minHeight: '360px' }}
-                      >
-                        <CertificateMiniPreview record={fullRecord} />
-                      </div>
+                  <div className="mt-4 w-full bg-slate-200 p-3 sm:p-6 rounded-xl border border-slate-300 flex items-center justify-center overflow-visible">
+                    <div
+                      className="a4-sheet-preview relative bg-white shadow-xl rounded-sm"
+                      style={{ width: '100%', maxWidth: '900px', aspectRatio: '210 / 297', minHeight: '480px' }}
+                    >
+                      <CertificateMiniPreview record={fullRecord} />
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-4 gov-inset-card text-xs text-[#5c3a1a]">
-                    Demo verification only shows a filtered summary. Publish from a Supabase-configured deployment to show the full certificate here.
-                  </p>
+                  <>
+                    <dl className="mt-4 grid gap-2 sm:grid-cols-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-[var(--gov-muted)]">Certificate number</dt>
+                        <dd className="font-semibold">{result.certificate_number}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[var(--gov-muted)]">Status</dt>
+                        <dd className="font-semibold uppercase">{result.status}</dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-xs text-[var(--gov-muted)]">Title</dt>
+                        <dd className="font-semibold">{result.title}</dd>
+                      </div>
+                    </dl>
+                    <p className="mt-4 gov-inset-card text-xs text-[#5c3a1a]">
+                      This is a demo-mode link (no Supabase-configured deployment published it), so only a filtered summary is available — the full certificate cannot be shown here.
+                    </p>
+                  </>
                 )}
-                <p className="mt-4 text-xs text-[var(--gov-muted)]">Not government authentication — demo database match only.</p>
+
+                <div className="mt-4 flex items-center gap-2 text-xs text-[var(--gov-muted)]">
+                  <span className="font-semibold">Certificate number:</span> {result.certificate_number}
+                </div>
+                <p className="mt-2 text-xs text-[var(--gov-muted)]">
+                  {fullRecord
+                    ? 'Fetched live from the signed record in Supabase — this is the certificate as issued, not a government authentication service.'
+                    : 'Not government authentication — demo database match only.'}
+                </p>
               </div>
             </div>
           )}
