@@ -50,7 +50,8 @@ const issuerTexts = (r: CertificateRecord): [label: string, text: string | undef
  */
 export function ownHeadings(record: CertificateRecord): { institute: string; title: string; blockedBy: { label: string; text: string }[] } {
   const blockedBy = issuerTexts(record).filter(([, text]) => hasOfficialWording(text)).map(([label, text]) => ({ label, text: text!.trim() }));
-  const own = (text: string | undefined, demo: string) => (!blockedBy.length && text?.trim()) || demo;
+  // An input the user has emptied leaves its line empty; a record that never had one shows the demo text.
+  const own = (text: string | undefined, demo: string) => (blockedBy.length ? demo : text?.trim() ?? demo);
   return {
     institute: own(record.defaultData?.governamentHeading, DEMO_INSTITUTE),
     title: own(record.defaultData?.policeVereficationheading, DEMO_TITLE),

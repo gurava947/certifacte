@@ -21,7 +21,12 @@ const mine = { governamentHeading: 'Gurava Training Centre', policeVereficationh
 test('own institute name and title are shown', () => {
   assert.deepEqual(ownHeadings(record(mine)), { institute: 'Gurava Training Centre', title: 'COURSE COMPLETION CERTIFICATE', blockedBy: [] });
 });
-test('empty inputs show the demo text', () => {
+test('an emptied input leaves the line empty, but never next to official wording', () => {
+  assert.deepEqual(ownHeadings(record({ governamentHeading: '', policeVereficationheading: '' })), { institute: '', title: '', blockedBy: [] });
+  const official = ownHeadings(record({ governamentHeading: '', policeVereficationheading: '', governamentDepartment: 'Police Department' }));
+  assert.deepEqual([official.institute, official.title], [DEMO_INSTITUTE, DEMO_TITLE]);
+});
+test('a record without headings shows the demo text', () => {
   assert.deepEqual(ownHeadings(record({})), { institute: DEMO_INSTITUTE, title: DEMO_TITLE, blockedBy: [] });
 });
 test('official wording anywhere keeps the demo lines and names the input', () => {
