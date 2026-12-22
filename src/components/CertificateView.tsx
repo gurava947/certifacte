@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { CertificateRecord, PrintSettings, ElementLayout, ApprovalCommentSubject, ApprovalComment, DefaultData } from '../types';
+import { ownHeadings } from '../utils/ownHeading';
 import { defaultBorder, initialDefaultData, initialImages, initialSignatureData, logoSrc } from '../utils/defaultData';
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
@@ -144,6 +145,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   exportMode = false
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const headings = ownHeadings(record);
   const dragRef = useRef<{
     isDragging: boolean;
     elementId: string;
@@ -685,7 +687,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 id="governamentHeading"
                 style={getElementStyle('governamentHeading')}
               >
-                DEMO DEPARTMENT
+                {headings.institute}
               </h1>
               <h1
                 {...getInteractiveProps('governamentDepartment')}
@@ -701,7 +703,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 id="policeVereficationheading"
                 style={getElementStyle('policeVereficationheading')}
               >
-                TRAINING COMPLETION CERTIFICATE
+                {headings.title}
               </h3>
               <h3
                 {...getInteractiveProps('certifacteHeading')}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { withCleanAddress } from '../utils/certificateAutoPopulate';
+import { DEMO_INSTITUTE, DEMO_TITLE, ownHeadings } from '../utils/ownHeading';
 import {
   CertificateRecord,
   DefaultData,
@@ -188,6 +189,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   }, [performDraftAutoSave]);
 
   // Handlers for nested state updates (all mark form as dirty)
+  const headings = ownHeadings(formData);
+
   const handleDefaultDataChange = (field: keyof DefaultData, value: string) => {
     setIsDirty(true);
     setFormData((prev) => ({
@@ -572,23 +575,30 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               </div>
             </div>
 
+            {headings.locked && (
+              <p id="form-headings-locked" role="status" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                Lines 1 and 3 stay as “{DEMO_INSTITUTE}” and “{DEMO_TITLE}” while a heading, the centre name or the signature has police or government wording. Use your own institute’s name in all of them to show your text.
+              </p>
+            )}
+
             <div>
               <label htmlFor="form-gov-heading" className="block text-xs font-semibold text-slate-700 mb-1">
-                Government Heading
+                Institute Name (line 1)
               </label>
               <input
                 id="form-gov-heading"
                 type="text"
                 value={formData.defaultData.governamentHeading}
                 onChange={(e) => handleDefaultDataChange('governamentHeading', e.target.value)}
-                placeholder="Certificate Management System — Demo"
+                placeholder={DEMO_INSTITUTE}
+                aria-describedby={headings.locked ? 'form-headings-locked' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
             </div>
 
             <div>
               <label htmlFor="form-gov-dept" className="block text-xs font-semibold text-slate-700 mb-1">
-                Government Department
+                Department (line 2)
               </label>
               <input
                 id="form-gov-dept"
@@ -602,21 +612,22 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
             <div>
               <label htmlFor="form-police-verif-heading" className="block text-xs font-semibold text-slate-700 mb-1">
-                Police Verification Heading
+                Certificate Title (line 3)
               </label>
               <input
                 id="form-police-verif-heading"
                 type="text"
                 value={formData.defaultData.policeVereficationheading}
                 onChange={(e) => handleDefaultDataChange('policeVereficationheading', e.target.value)}
-                placeholder="SAMPLE VERIFICATION CERTIFICATE"
+                placeholder={DEMO_TITLE}
+                aria-describedby={headings.locked ? 'form-headings-locked' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
             </div>
 
             <div>
               <label htmlFor="form-cert-heading" className="block text-xs font-semibold text-slate-700 mb-1">
-                Certificate Title / Subheading
+                Subheading (line 4)
               </label>
               <input
                 id="form-cert-heading"
@@ -630,7 +641,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
 
             <div className="sm:col-span-2">
               <label htmlFor="form-issued-by-heading" className="block text-xs font-semibold text-slate-700 mb-1">
-                Issued By Officer & Jurisdiction
+                Issued By (line 5)
               </label>
               <input
                 id="form-issued-by-heading"
