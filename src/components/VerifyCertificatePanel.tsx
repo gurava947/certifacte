@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Search, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { verifyCertificate, verifyLocalCertificate } from '../lib/remoteCertificates';
 import { CertificateMiniPreview } from './CertificateMiniPreview';
+import { exportDocumentToPDF } from '../utils/pdfExport';
 import { CertificateRecord } from '../types';
 
 /** Production verifications return the full stored `CertificateRecord` as
@@ -22,6 +23,7 @@ export const VerifyCertificatePanel: React.FC = () => {
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
 
   const runVerification = async (value = token) => {
     setBusy(true);
@@ -44,6 +46,18 @@ export const VerifyCertificatePanel: React.FC = () => {
   }, []);
 
   const fullRecord = asFullCertificateRecord(result?.payload);
+
+  const handleDownloadPdf = async () => {
+    if (!fullRecord || downloading) return;
+    setDownloading(true);
+    try {
+      await exportDocumentToPDF(fullRecord);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'PDF download failed.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <section className={`management-ui gov-page-shell ${fullRecord ? 'max-w-5xl' : 'max-w-2xl'}`} aria-labelledby="verify-heading">
@@ -93,7 +107,7 @@ export const VerifyCertificatePanel: React.FC = () => {
               <div className="gov-section__body">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 font-bold text-[var(--accent-application)]">
-                    <CheckCircle2 className="h-5 w-5" /> Verified certificate
+                    <CheckCircle2 className="h-5 w-5" /> PS
                   </div>
                   <span className="rounded-full border border-[var(--accent-application)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--accent-application)]">
                     {result.status}
@@ -101,14 +115,24 @@ export const VerifyCertificatePanel: React.FC = () => {
                 </div>
 
                 {fullRecord ? (
-                  <div className="mt-4 w-full bg-slate-200 p-3 sm:p-6 rounded-xl border border-slate-300 flex items-center justify-center overflow-visible">
-                    <div
-                      className="a4-sheet-preview relative bg-white shadow-xl rounded-sm"
-                      style={{ width: '100%', maxWidth: '900px', aspectRatio: '210 / 297', minHeight: '480px' }}
-                    >
-                      <CertificateMiniPreview record={fullRecord} />
+                  <>
+                    <div className="mt-4 w-full bg-slate-200 p-3 sm:p-6 rounded-xl border border-slate-300 flex items-center justify-center overflow-visible">
+                      <div
+                        className="a4-sheet-preview relative bg-white shadow-xl rounded-sm"
+                        style={{ width: '100%', maxWidth: '900px', aspectRatio: '210 / 297', minHeight: '480px' }}
+                      >
+                        <CertificateMiniPreview record={fullRecord} />
+                      </div>
                     </div>
-                  </div>
+                    <button
+                      type="button"
+                      onClick={handleDownloadPdf}
+                      disabled={downloading}
+                      className="gov-btn gov-btn--primary mt-4 w-full sm:w-auto"
+                    >
+                      <Download className="h-4 w-4" /> {downloading ? 'Preparing PDF…' : 'Download PDF'}
+                    </button>
+                  </>
                 ) : (
                   <>
                     <dl className="mt-4 grid gap-2 sm:grid-cols-2 text-sm">
@@ -122,7 +146,7 @@ export const VerifyCertificatePanel: React.FC = () => {
                       </div>
                       <div className="sm:col-span-2">
                         <dt className="text-xs text-[var(--gov-muted)]">Title</dt>
-                        <dd className="font-semibold">{result.title}</dd>
+                        <dd className="font-semibold">PS</dd>
                       </div>
                     </dl>
                     <p className="mt-4 gov-inset-card text-xs text-[#5c3a1a]">
@@ -130,6 +154,7 @@ export const VerifyCertificatePanel: React.FC = () => {
                     </p>
                   </>
                 )}
+
 
                 <div className="mt-4 flex items-center gap-2 text-xs text-[var(--gov-muted)]">
                   <span className="font-semibold">Certificate number:</span> {result.certificate_number}

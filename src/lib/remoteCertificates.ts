@@ -134,6 +134,18 @@ export function verificationUrl(token: string) {
   return url.toString();
 }
 
+// Routes through a tiny server-rendered page (api/share) so that chat apps
+// unfurling the link (WhatsApp/Telegram/etc.) see a proper title/description
+// card before being redirected into the app's own /?verify=<token> view.
+export function shareUrl(token: string) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.pathname = '/api/share';
+  url.searchParams.set('token', token);
+  return url.toString();
+}
+
 export function publishLocalCertificate(record: CertificateRecord): { id: string; token: string; url: string } {
   const result: PublicVerificationResult = {
     certificate_number: certificateNumber(record),
@@ -170,7 +182,7 @@ export async function publishCertificate(record: CertificateRecord): Promise<{ i
   if (error) throw error;
   if (!data) throw new Error('The certificate was not published.');
   if (!data?.id || !data?.verification_token) throw new Error('The publish function returned an incomplete result.');
-  return { id: data.id, token: data.verification_token, url: verificationUrl(data.verification_token) };
+  return { id: data.id, token: data.verification_token, url: shareUrl(data.verification_token) };
 }
 
 export async function verifyCertificate(token: string) {
