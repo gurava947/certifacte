@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { withCleanAddress } from '../utils/certificateAutoPopulate';
 import { CertificateDocument } from './CertificateDocument';
-import { DEMO_INSTITUTE, DEMO_TITLE, ownHeadings } from '../utils/ownHeading';
+import { DEMO_INSTITUTE, DEMO_TITLE } from '../utils/ownHeading';
 import {
   CertificateRecord,
   DefaultData,
@@ -52,14 +52,6 @@ interface CertificateFormProps {
   onClear: () => void;
   isEditing: boolean;
 }
-
-/** One line that says why a heading input is not on the certificate, and which inputs to change. */
-const BlockedNote: React.FC<{ id: string; blockedBy: { label: string }[] }> = ({ id, blockedBy }) =>
-  blockedBy.length ? (
-    <p id={id} role="status" className="mt-1 text-xs leading-5 text-amber-800">
-      Demo text stays while these have police or government words: {blockedBy.map((b) => b.label).join(', ')}.
-    </p>
-  ) : null;
 
 export const CertificateForm: React.FC<CertificateFormProps> = ({
   currentRecord,
@@ -212,7 +204,6 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   }, [performDraftAutoSave]);
 
   // Handlers for nested state updates (all mark form as dirty)
-  const headings = ownHeadings(formData);
   // Typing stays quick on slow phones: the certificate is redrawn just after the letters appear.
   const previewData = useDeferredValue(formData);
 
@@ -610,10 +601,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 value={formData.defaultData.governamentHeading}
                 onChange={(e) => handleDefaultDataChange('governamentHeading', e.target.value)}
                 placeholder={DEMO_INSTITUTE}
-                aria-describedby={headings.blockedBy.length ? 'form-line1-note' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
-              <BlockedNote id="form-line1-note" blockedBy={headings.blockedBy} />
             </div>
 
             <div>
@@ -640,10 +629,8 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 value={formData.defaultData.policeVereficationheading}
                 onChange={(e) => handleDefaultDataChange('policeVereficationheading', e.target.value)}
                 placeholder={DEMO_TITLE}
-                aria-describedby={headings.blockedBy.length ? 'form-line3-note' : undefined}
                 className="w-full px-3 py-2 text-sm gov-input"
               />
-              <BlockedNote id="form-line3-note" blockedBy={headings.blockedBy} />
             </div>
 
             <div>

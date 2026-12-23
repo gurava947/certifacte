@@ -94,7 +94,7 @@ Upload/capture an Aadhaar photo → [`src/utils/ocrUtils.ts`](/src/utils/ocrUtil
 ## Included in this version
 
 - Fictional sample data and persistent Demo / Prototype warnings.
-- All five heading lines can be edited in the form. Lines 1 and 3 show your own institute name and certificate title. They go back to the demo text while any heading, the centre name or the signature has police or government wording.
+- All five heading lines can be edited in the form. Lines 1 and 3 always show your own institute name and certificate title exactly as typed; they only fall back to the demo text when left unset.
 - Browser-local IndexedDB records for offline demo use.
 - Optional Supabase Auth login with Google OAuth or email magic link.
 - Supabase PostgreSQL certificate records protected by Row Level Security.
