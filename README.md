@@ -2,6 +2,95 @@
 
 This project is an independent React/Vite certificate editor prototype. It is **not affiliated with, operated by, or endorsed by the Government of Andhra Pradesh or Andhra Pradesh Police**. It does not issue digitally signed certificates and it does not provide official verification.
 
+## Project Architecture Guide (read this before making changes)
+
+This section is the internal developer map of the codebase: what each file does, how data flows, and which file to touch for a given type of change. Keep it up to date whenever the architecture changes.
+
+### Tech stack
+
+- **React 19 + Vite 6 + TypeScript**, Tailwind v4 (via `@tailwindcss/vite`) for styling.
+- **IndexedDB** (browser-local) for offline/demo certificate storage — no backend required to run.
+- **Supabase** (optional) for real Auth, Postgres storage, RLS, an Edge Function, and public QR verification. The app runs in local demo mode automatically when `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` are absent (see [`src/lib/supabase.ts`](/src/lib/supabase.ts)).
+- **html2canvas / html2canvas-pro + jsPDF** for high-DPI PDF export; **Tesseract.js** for in-browser Aadhaar OCR; **qrcode** + **jsbarcode** for QR/barcode generation.
+- Entry point: [`src/main.tsx`](/src/main.tsx) → [`src/App.tsx`](/src/App.tsx) (single-page app, no router — view switching is done via local React state, see below).
+
+### Top-level data model ([`src/types.ts`](/src/types.ts))
+
+Everything in the app revolves around one object: **`CertificateRecord`**. It bundles:
+
+- `defaultData` — static headings/labels printed on the certificate (department name, Telugu headings, note text, kinship phrase choice, etc.).
+- `userApllicationData` — application number, dates, barcode value/image (note the legacy typo `userApllicationData`, kept for backward compatibility with existing saved records — do not "fix" the spelling without a migration).
+- `approvalCommentSubject` — the applicant's structured identity fields (name, age, village, district, state, occupation, reason).
+- `approvalCommnet` — the printed approval paragraph's fields (again, legacy spelling `Commnet` kept intentionally).
+- `signatureData`, `images` (all logos/badges/signature/barcode URLs), `theme`, `border` (incl. `innerFrame`), `layout` (`CertificateLayoutConfig` — per-element `ElementLayout` position/typography overrides keyed by element id, plus `canvas` size).
+- `status`: `Draft | Saved | Active | Revoked | Expired`; `printStatus` / `lastPrinted` track print history; `draftOriginalId` links an autosave draft back to the real record it was edited from.
+
+`UserProfile` models the signed-in user (`authProvider`: google/email/magic_link/guest; `role`, `accountStatus`, `institutionId`).
+
+`ViewType` is the union of every screen the app can show: `'new' | 'preview' | 'layout' | 'records' | 'last-output' | 'themes' | 'images' | 'print-settings' | 'info' | 'verify' | 'profile' | 'aadhaar-ocr'`.
+
+### App shell & navigation ([`src/App.tsx`](/src/App.tsx))
+
+`App.tsx` is the single state owner (~800 lines). No router/redux — it holds `currentView: ViewType` and switches which component renders in `<main>` with plain conditionals. Key state: `currentUser`, `currentRecord` (the record being edited/previewed), `records` (full list), `lastOutputRecord`, `printSettings`, `toasts`.
+
+- **Auth**: on mount, if Supabase is configured it subscribes to `supabase.auth.onAuthStateChange`; otherwise it falls back to a `localStorage`-persisted demo user (`AUTH_USER_KEY = 'certificateAuthUser'`). `LoginView` renders when `currentUser` is null; `VerifyCertificatePanel` renders standalone whenever the URL has a `?verify=` query param (public route, no login required) — checked before the login gate.
+- **Data loading**: `initializeDatabase()` (IndexedDB) seeds/loads local records; if Supabase is configured, remote records from `getRemoteCertificates()` replace the local list as the source of truth for that user.
+- **Persistence**: `persistRecord()` always writes to IndexedDB first, then mirrors to Supabase (`saveRemoteCertificate`) when configured — IndexedDB is therefore always the durable local cache even in remote mode.
+- **Navigation** ([`src/components/Navigation.tsx`](/src/components/Navigation.tsx)): top header + nav items array (`new`, `layout`, `images`, `preview`, `records`, `verify`, `profile`, `info`, `aadhaar-ocr`) with an English/Telugu label toggle (`language` state, not persisted). To add a new screen: add a `ViewType` value in `types.ts`, a `navItems` entry here, and a conditional block in `App.tsx`'s `<main>`.
+
+### Storage layers
+
+- **Local**: [`src/db/indexedDB.ts`](/src/db/indexedDB.ts) — DB `CertificateManagerDB` v2, store `certificates` (keyPath `id`) + `images`. Draft autosave uses a synthetic id `certificate_draft_<userId>` (`DRAFT_KEY_PREFIX`) so it never shows up in `getAllCertificates()`. `stripLegacySampleValues()` scrubs old hardcoded `SAMPLE-0001`/`DEMO-0001` placeholder values from anything loaded from storage — new records should never ship with fake-looking prefilled IDs.
+- **Remote**: [`src/lib/remoteCertificates.ts`](/src/lib/remoteCertificates.ts) talks to Supabase tables `certificates`/`audit_logs` and the `verify_certificate` RPC/`publish-certificate` Edge Function defined in [`supabase/schema.sql`](/supabase/schema.sql) and [`supabase/functions/publish-certificate`](/supabase/functions/publish-certificate). Table RLS restricts rows to `owner_id = auth.uid()`; public verification only ever goes through the `SECURITY DEFINER` RPC, never a broad table grant.
+- **Demo QR without Supabase**: `publishLocalCertificate()`/`verifyLocalCertificate()` encode/decode a filtered public payload into a `demo-<base64>` token stored in `localStorage`, so a copied QR link is portable across devices without a shared DB.
+
+### Certificate rendering pipeline
+
+`CertificateDocument` ([`src/components/CertificateDocument.tsx`](/src/components/CertificateDocument.tsx)) → `CertificateView` ([`src/components/CertificateView.tsx`](/src/components/CertificateView.tsx), the big ~ long file that actually lays out every printed field, logo, border, watermark). Canonical certificate size is fixed at `CERTIFICATE_WIDTH_PX = 860`, `CERTIFICATE_HEIGHT_PX = 1215` ([`src/utils/certificateDimensions.ts`](/src/utils/certificateDimensions.ts)) — **the live preview is always this size scaled down** (`useResponsiveScale` hook, [`src/hooks/useResponsiveScale.ts`](/src/hooks/useResponsiveScale.ts)) while Print/PDF render at 1:1 before rasterizing. If you change certificate text/field positions, do it through `layout`/`ElementLayout` overrides or `CertificateView`, not by changing these constants casually — PDF export, print, layout editor, and mini-preview all depend on this fixed box.
+
+- [`src/utils/templateEngine.ts`](/src/utils/templateEngine.ts) — plain string formatting helpers for the printed description/approval paragraphs (`formatDescriptionText`, `formatApprovalCommentText`), DOM `setElementText`/`setElementImage` helpers used by the legacy/manual-DOM paths.
+- [`src/utils/layoutConstants.ts`](/src/utils/layoutConstants.ts) — `CURATED_FONTS` (numbered font list shown in the Layout Editor), `EDITABLE_ELEMENTS` (registry of every draggable/typographic element id + its default), `CANVAS_PRESETS`, `getDefaultLayoutConfig()`.
+- [`src/components/LayoutEditor.tsx`](/src/components/LayoutEditor.tsx) — the visual drag/position/typography editor over `ElementLayout` entries, with its own undo/redo history stack (`history`/`historyIndex`), zoom, and a Canvas tab for page size presets.
+- [`src/components/ThemeManager.tsx`](/src/components/ThemeManager.tsx) + [`src/utils/borderPresets.ts`](/src/utils/borderPresets.ts) — `BORDER_PRESETS` (named government-style border presets with CSS gradient "band stops"), inner-frame settings, theme backgrounds. To add a new border/theme preset, add an entry to `BORDER_PRESETS` (or the theme id list in `types.ts` + `ThemeManager`'s name-mapping) — `CertificateView` reads `border.presetId`/`theme.id` to render it.
+- [`src/components/ImageManager.tsx`](/src/components/ImageManager.tsx) — per-slot logo/badge/signature/border image upload or URL, using [`src/utils/frameImage.ts`](/src/utils/frameImage.ts) to turn an uploaded border photo into a transparent-center frame (whites → transparent, center band cleared).
+- [`src/utils/barcodeGenerator.ts`](/src/utils/barcodeGenerator.ts) — CODE128 barcode PNG generation from the application number (used unless `useManualBarcodeImage` is set).
+
+### Print / PDF export ([`src/utils/pdfExport.tsx`](/src/utils/pdfExport.tsx))
+
+Renders an off-screen full-resolution `CertificateView` via `createRoot`, waits for fonts/images, rasterizes with html2canvas(-pro), then either feeds the image into `jsPDF` (`exportDocumentToPDF`) or prints a real DOM copy (`printCertificateNativeDOM`). DPI/scale is resolved per-device (`resolveTargetDpi`/`resolveRasterScale`) — **touch/mobile devices are deliberately capped at 400 DPI** because phone browsers return a blank canvas above ~16.7 MP; don't raise the touch-device cap without testing on an actual phone. `validateDocumentLayout`/`autoFitRecordElements` (also in this file) back the Layout Editor's "fit check"/auto-fit tools. [`src/components/PDFExportModal.tsx`](/src/components/PDFExportModal.tsx) and [`src/components/PrintPreviewModal.tsx`](/src/components/PrintPreviewModal.tsx) are the user-facing dialogs; [`src/components/PrintSettings.tsx`](/src/components/PrintSettings.tsx) stores calibration offsets (`x`/`y`/`scale` in mm/%) in `localStorage` (`certificatePrintSettings`).
+
+### QR publish & verify flow
+
+[`src/components/QRCodeVerification.tsx`](/src/components/QRCodeVerification.tsx) (shown under the Preview view) calls `publishCertificate()` (Supabase) or `publishLocalCertificate()` (demo) from `remoteCertificates.ts`, then renders a `qrcode` data URL for the resulting URL. [`src/components/VerifyCertificatePanel.tsx`](/src/components/VerifyCertificatePanel.tsx) is the public, login-free verification screen (reachable both as a nav item and automatically via `?verify=<token>` in the URL) — it renders the full certificate visual when the verified payload is a complete `CertificateRecord` (production mode), or a plain field list for the filtered demo payload. [`api/share.js`](/api/share.js) is a separate Vercel serverless function (not part of the Vite bundle) that serves an Open Graph/crawler-friendly HTML page for shared verification links before redirecting into the real `/?verify=` app route.
+
+### Aadhaar OCR autofill ([`src/components/AadhaarOCRView.tsx`](/src/components/AadhaarOCRView.tsx))
+
+Upload/capture an Aadhaar photo → [`src/utils/ocrUtils.ts`](/src/utils/ocrUtils.ts) runs Tesseract.js (assets self-hosted under `public/tesseract` so it still works if the CDN is blocked) → [`src/utils/aadhaarParser.ts`](/src/utils/aadhaarParser.ts) regex-parses the raw OCR text into structured fields (name/DOB/gender/relation/address), **never storing the Aadhaar number itself** (only last 4 digits, `aadhaarLast4`) → [`src/utils/certificateAutoPopulate.ts`](/src/utils/certificateAutoPopulate.ts)'s `applyAadhaarToRecord()` writes the parsed values into the current `CertificateRecord` through the same `applyCommonField`/`applyCommonDate` helpers used by the manual form ([`src/components/CommonFields.tsx`](/src/components/CommonFields.tsx)), so OCR and manual typing always stay in sync for fields that are printed in more than one place (name, age, village, district, state).
+
+### Other components
+
+- [`src/components/CertificateForm.tsx`](/src/components/CertificateForm.tsx) — the full manual data-entry form (~500+ lines); has its own 30s autosave-to-draft timer and crash-recovery banner (`getDraft`/`saveDraft`/`deleteDraft`).
+- [`src/components/SavedRecords.tsx`](/src/components/SavedRecords.tsx) — searchable list of saved records (view/edit/print/export/delete).
+- [`src/components/CertificateMiniPreview.tsx`](/src/components/CertificateMiniPreview.tsx) — small thumbnail-scale preview used inside Print Settings / Verify panel.
+- [`src/components/Toast.tsx`](/src/components/Toast.tsx) — global toast notifications, driven by `App.tsx`'s `addToast`.
+- [`src/components/DeleteConfirmModal.tsx`](/src/components/DeleteConfirmModal.tsx) — confirm-before-delete dialog for saved records.
+- [`src/components/InfoPanel.tsx`](/src/components/InfoPanel.tsx) — static "About & Safety" / demo-disclaimer page (English + Telugu).
+- [`src/components/UserProfileView.tsx`](/src/components/UserProfileView.tsx) — read-only profile card (name/email/provider/role/status) + logout.
+
+### Quick reference: "I need to change X"
+
+| You want to… | Touch this |
+| --- | --- |
+| Add/rename a printed certificate field | `types.ts` (data shape) → `CertificateForm.tsx` (input) → `CertificateView.tsx` (render) → `layoutConstants.ts` (`EDITABLE_ELEMENTS`, if it should be draggable in the Layout Editor) |
+| Add a new nav screen/view | `types.ts` (`ViewType`) → `Navigation.tsx` (`navItems`) → `App.tsx` (`<main>` conditional block) |
+| Add a new border/theme preset | `borderPresets.ts` (`BORDER_PRESETS`) or `types.ts` `ThemeStyle` + `ThemeManager.tsx` name mapping |
+| Change certificate page size/aspect ratio | `certificateDimensions.ts` constants — verify Layout Editor, PDF export, and print preview still agree |
+| Change PDF/print quality or DPI | `utils/pdfExport.tsx` (`resolveTargetDpi`/`resolveRasterScale`) — retest on a touch device |
+| Change what's publicly visible on a verified/shared certificate | `remoteCertificates.ts` (`publicPayload`) and `supabase/schema.sql` (`verify_certificate` RPC) together |
+| Change Aadhaar OCR field mapping | `aadhaarParser.ts` (parsing/regex) and/or `certificateAutoPopulate.ts` (how parsed fields map onto the record) |
+| Change local/offline storage behaviour | `db/indexedDB.ts` |
+| Change Supabase remote storage/auth behaviour | `lib/supabase.ts`, `lib/remoteCertificates.ts`, `supabase/schema.sql`, `supabase/functions/publish-certificate` |
+
 ## Included in this version
 
 - Fictional sample data and persistent Demo / Prototype warnings.

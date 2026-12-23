@@ -796,7 +796,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                 className={`Approver-text ${getInteractiveProps('approverTextHeading').className || ''}`}
                 style={getElementStyle('approverTextHeading')}
               >
-                Completion Details
+                {record.defaultData?.approverCommentsHeading || 'Completion Details'}
               </h1>
               <p
                 {...getInteractiveProps('approvalCommnetText')}
@@ -876,7 +876,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             style={getElementStyle('bottomNote')}
           >
             <p>
-              <label>Note</label> : Sample training certificate. Not signed, not verifiable, not a government or police document.
+              <label>{record.defaultData?.noteLabel || 'Note'}</label> : {record.defaultData?.noteText || 'Demo only. This document is not digitally signed, cannot be officially verified, and must not be used as a government record.'}
             </p>
           </div>
         </div>
