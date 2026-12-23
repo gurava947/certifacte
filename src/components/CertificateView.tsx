@@ -510,6 +510,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const footerBadge = ornament('footerBadge');
   const watermarkLogo = record.images?.watermarkLogo || initialImages.watermarkLogo;
   const esdLogo = record.images?.esdLogo || initialImages.esdLogo;
+  const emblemLogo = record.images?.emblemLogo || initialImages.emblemLogo;
 
   // Helper for rendering interactive classes and attributes
   const getInteractiveProps = (elementId: string) => {
@@ -688,6 +689,13 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             />
 
             {/* Embled Logo - Centered Axis (ISSUE #1 & #2 FIX) */}
+            <img
+              {...getInteractiveProps('emblemLogo')}
+              src={emblemLogo}
+              className={`embled-image-logo ${getInteractiveProps('emblemLogo').className || ''}`}
+              alt="Emblem"
+              style={getElementStyle('emblemLogo')}
+            />
 
             {/* Government Headings */}
             <div className="default-governament-Heading-conatiner">
