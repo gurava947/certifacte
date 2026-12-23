@@ -22,7 +22,9 @@ const IMAGE_CONFIG: ImageConfigItem[] = [
   { key: 'policeLogo', label: 'Centre Logo', description: 'Under the headings, centre', fallback: DEMO_LOGO },
   { key: 'governmentLogoRight', label: 'Right Logo', description: 'Top right of the certificate', fallback: DEMO_LOGO },
   { key: 'symbolBadge', label: 'Top Ornament', description: 'Divider under the top headings', fallback: initialImages.symbolBadge },
+  { key: 'esdLogo', label: 'ESD Logo', description: 'Left side, above the footer note', fallback: initialImages.esdLogo },
   { key: 'footerBadge', label: 'Bottom Ornament', description: 'Divider above the note', fallback: initialImages.footerBadge },
+  { key: 'watermarkLogo', label: 'Background Watermark', description: 'Faint logo behind the certificate body', fallback: initialImages.watermarkLogo },
   { key: 'commonOrnament', label: 'Common Ornament', description: 'Used at top and bottom when they have no image of their own', fallback: '' },
   { key: 'borderImage', label: 'Custom Border', description: 'JPEG or PNG frame. White becomes transparent; the centre is cleared.', fallback: '' }
 ];
@@ -105,7 +107,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
       {/* Grid of Image Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {IMAGE_CONFIG.map((item) => {
-          const currentSrc = item.key === 'borderImage' ? images.borderImage || DEMO_LOGO : /Ornament|Badge/.test(item.key) ? images[item.key] || item.fallback || DEMO_LOGO : logoSrc(images[item.key]);
+          const currentSrc = item.key === 'borderImage' ? images.borderImage || DEMO_LOGO : /Ornament|Badge|esdLogo|watermarkLogo/.test(item.key) ? images[item.key] || item.fallback || DEMO_LOGO : logoSrc(images[item.key]);
           const isModified = images[item.key] && images[item.key] !== item.fallback;
 
           return (

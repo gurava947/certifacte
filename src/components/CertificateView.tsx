@@ -508,6 +508,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   };
   const symbolBadge = ornament('symbolBadge');
   const footerBadge = ornament('footerBadge');
+  const watermarkLogo = record.images?.watermarkLogo || initialImages.watermarkLogo;
+  const esdLogo = record.images?.esdLogo || initialImages.esdLogo;
 
   // Helper for rendering interactive classes and attributes
   const getInteractiveProps = (elementId: string) => {
@@ -676,6 +678,14 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         <div id="certificate-root" className="background-root">
           <div id="main-conatiner" className="waterMark-logo-possion">
             {/* Watermark Logo */}
+            <img
+              {...getInteractiveProps('watermarkLogo')}
+              src={watermarkLogo}
+              id="waterMark-logo"
+              alt="Watermark"
+              className={getInteractiveProps('watermarkLogo').className}
+              style={getElementStyle('watermarkLogo')}
+            />
 
             {/* Embled Logo - Centered Axis (ISSUE #1 & #2 FIX) */}
 
@@ -863,9 +873,16 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         {/* Footer Logos and Legal Note (ISSUE #3 FIX: Anchored safely near bottom frame) */}
         <div className="logos-conatiner-symboles esd-posstion">
           <img
+            {...getInteractiveProps('esdLogo')}
+            src={esdLogo}
+            className={`esd-logo ${getInteractiveProps('esdLogo').className || ''}`}
+            alt="ESD Logo"
+            style={getElementStyle('esdLogo')}
+          />
+          <img
             {...getInteractiveProps('footerBadge')}
             src={footerBadge}
-            alt="ESD Badge"
+            alt="Footer Badge"
             className={getInteractiveProps('footerBadge').className}
             style={getElementStyle('footerBadge')}
           />
