@@ -150,6 +150,12 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const headings = ownHeadings(record);
+  const serialPrefix = record.defaultData?.serialNumberPrefix || '';
+  const serialColonIndex = serialPrefix.lastIndexOf(':');
+  const serialPrefixBeforeColon =
+    serialColonIndex >= 0 ? serialPrefix.slice(0, serialColonIndex) : serialPrefix;
+  const serialPrefixAfterColon =
+    serialColonIndex >= 0 ? serialPrefix.slice(serialColonIndex) : '';
   const dragRef = useRef<{
     isDragging: boolean;
     elementId: string;
@@ -665,8 +671,11 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             style={getElementStyle('serialNumber')}
           >
             <label className="APESD-text">
-              {record.defaultData?.serialNumberPrefix || ''}
+              {serialPrefixBeforeColon}
             </label>
+            {serialPrefixAfterColon && (
+              <span style={{ color: '#d11a1a' }}>{serialPrefixAfterColon}</span>
+            )}
             <span style={{ color: '#d11a1a' }}>{record.defaultData?.serialNumber || ''}</span>
           </h1>
 
