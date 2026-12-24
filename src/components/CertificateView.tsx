@@ -5,7 +5,8 @@ import { defaultBorder, initialDefaultData, initialImages, initialSignatureData,
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
 import { borderVarsFromSettings } from '../utils/borderPresets';
-import { resolveCompletionPhrase, resolveKinshipPhrase } from '../utils/kinshipPhrase';
+import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
+import { resolveApprovalCommentText } from '../utils/approvalCommentText';
 
 function displayFieldValue(raw?: string): string {
   return (raw || '').replace(/^\s*:?\s*/, '').trim();
@@ -96,13 +97,14 @@ function renderApprovalCommentText(data?: ApprovalComment, defaultData?: Default
   if (!data) return [];
   const addHighlighted = (value: unknown, key: string): React.ReactNode =>
     hasValue(value) ? <strong key={key}>{String(value)}</strong> : null;
+  const text = resolveApprovalCommentText(defaultData);
 
   return [
-    'This is to certify that ',
+    `${text.intro} `,
     addHighlighted(data.approvalCommnetName, 'name'),
     ', ',
     addHighlighted(data.approvalCommnetAge, 'age'),
-    ` yrs, ${resolveKinshipPhrase(defaultData)}`,
+    ` ${text.ageSuffix} ${resolveKinshipPhrase(defaultData)}`,
     addHighlighted(data.approvalCommnetFatherName, 'father'),
     ', ',
     addHighlighted(data.approvalCommnetDoorNumber, 'door'),
@@ -112,9 +114,11 @@ function renderApprovalCommentText(data?: ApprovalComment, defaultData?: Default
     addHighlighted(data.approvalCommnetMandal, 'mandal'),
     ', ',
     addHighlighted(data.approvalCommnetDistic, 'district'),
-    `, ${resolveCompletionPhrase(defaultData)} `,
+    `, ${text.residence} `,
     addHighlighted(data.approvalCommnetPoliceStation, 'centre'),
-    ' as on ',
+    ` ${text.criminalCases} `,
+    addHighlighted(data.approvalCommnetPoliceStation, 'records-centre'),
+    ` ${text.datePrefix} `,
     addHighlighted(data.approvalCommnetDate, 'date'),
     '.'
   ];

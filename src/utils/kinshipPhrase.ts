@@ -25,8 +25,3 @@ export function resolveKinshipPhrase(defaultData?: DefaultData): string {
   }
   return KINSHIP_PHRASE_OPTIONS.find((o) => o.id === key)?.phrase ?? 'S/o. ';
 }
-
-export function resolveCompletionPhrase(defaultData?: DefaultData): string {
-  const custom = defaultData?.completionPhrase?.trim();
-  return custom || 'has completed the demonstration training programme at';
-}

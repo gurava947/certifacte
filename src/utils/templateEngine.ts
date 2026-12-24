@@ -1,5 +1,6 @@
 import { ApprovalComment, ApprovalCommentSubject, DefaultData } from '../types';
 import { resolveKinshipPhrase } from './kinshipPhrase';
+import { resolveApprovalCommentText } from './approvalCommentText';
 
 /**
  * Safely sets the text content of a DOM element by selector within a container
@@ -78,7 +79,8 @@ export function formatApprovalCommentText(comment: ApprovalComment, defaultData?
   const date = comment.approvalCommnetDate || '';
 
   const kinship = resolveKinshipPhrase(defaultData);
-  return `This is to certify that Sri ${name}, ${age}, ${kinship}${father}, ${doorNo}, ${village}, ${mandal}, ${district}, is residing within the limits of ${policeStation} and he has not involved in any criminal cases and no cases pending against him, as per records available in ${policeStation} as on ${date}.`;
+  const text = resolveApprovalCommentText(defaultData);
+  return `${text.intro} ${name}, ${age} ${text.ageSuffix} ${kinship}${father}, ${doorNo}, ${village}, ${mandal}, ${district}, ${text.residence} ${policeStation} ${text.criminalCases} ${policeStation} ${text.datePrefix} ${date}.`;
 }
 
 /**
@@ -146,11 +148,13 @@ export function renderApprovalCommentToElement(
     }
   };
 
-  addText('This is to certify that Sri ');
+  const text = resolveApprovalCommentText(defaultData);
+
+  addText(`${text.intro} `);
   addStrong(comment.approvalCommnetName || '');
   addText(', ');
   addStrong(comment.approvalCommnetAge || '');
-  addText(`, ${resolveKinshipPhrase(defaultData)}`);
+  addText(` ${text.ageSuffix} ${resolveKinshipPhrase(defaultData)}`);
   addStrong(comment.approvalCommnetFatherName || '');
   addText(', ');
   addStrong(comment.approvalCommnetDoorNumber || '');
@@ -160,11 +164,11 @@ export function renderApprovalCommentToElement(
   addStrong(comment.approvalCommnetMandal || '');
   addText(', ');
   addStrong(comment.approvalCommnetDistic || '');
-  addText(', is residing within the limits of ');
+  addText(`, ${text.residence} `);
   addStrong(comment.approvalCommnetPoliceStation || '');
-  addText(' and he has not involved in any criminal cases and no cases pending against him, as per records available in ');
+  addText(` ${text.criminalCases} `);
   addStrong(comment.approvalCommnetPoliceStation || '');
-  addText(' as on ');
+  addText(` ${text.datePrefix} `);
   addStrong(comment.approvalCommnetDate || '');
   addText('.');
 

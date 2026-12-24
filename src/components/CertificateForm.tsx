@@ -967,18 +967,32 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               <p className="text-[11px] text-slate-500 mt-2">
                 Certificate, PDF & print use the short form (S/o., D/o., W/o., H/o.) before the parent/spouse name below.
               </p>
-              <div className="mt-3">
-                <label htmlFor="form-completion-phrase" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Completion phrase (before training centre)
-                </label>
-                <input
-                  id="form-completion-phrase"
-                  type="text"
-                  value={formData.defaultData.completionPhrase ?? 'has completed the demonstration training programme at'}
-                  onChange={(e) => handleDefaultDataChange('completionPhrase', e.target.value)}
-                  placeholder="has completed the demonstration training programme at"
-                  className="gov-input w-full text-sm"
-                />
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {([
+                  ['approvalIntroText', 'Text before applicant name', 'This is to certify that Sri'],
+                  ['approvalAgeSuffix', 'Text after age', 'yrs,'],
+                  ['approvalResidenceText', 'Text before police station', 'is residing within the limits of'],
+                  [
+                    'approvalCriminalCasesText',
+                    'Text after police station',
+                    'and he has not involved in any criminal cases and no cases pending against him, as per records available in'
+                  ],
+                  ['approvalDatePrefix', 'Text before date', 'as on']
+                ] as const).map(([field, label, defaultValue]) => (
+                  <div key={field}>
+                    <label htmlFor={`form-${field}`} className="block text-xs font-semibold text-slate-700 mb-1">
+                      {label}
+                    </label>
+                    <input
+                      id={`form-${field}`}
+                      type="text"
+                      value={formData.defaultData[field] ?? defaultValue}
+                      onChange={(e) => handleDefaultDataChange(field, e.target.value)}
+                      placeholder={defaultValue}
+                      className="gov-input w-full text-sm"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
 

@@ -31,7 +31,12 @@ export const initialDefaultData: DefaultData = {
   approverCommentsHeading: 'Approver comments',
   kinshipPhraseKey: 'son_of',
   kinshipPhraseCustom: '',
-  completionPhrase: 'has completed the demonstration training programme at'
+  approvalIntroText: 'This is to certify that Sri',
+  approvalAgeSuffix: 'yrs,',
+  approvalResidenceText: 'is residing within the limits of',
+  approvalCriminalCasesText:
+    'and he has not involved in any criminal cases and no cases pending against him, as per records available in',
+  approvalDatePrefix: 'as on'
 };
 
 export const initialUserApplicationData: UserApplicationData = {
