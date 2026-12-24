@@ -19,6 +19,8 @@ export interface DefaultData {
   /** Replaces hardcoded "s/o." in approval paragraph (son of, daughter of, etc.) */
   kinshipPhraseKey?: KinshipPhraseKey;
   kinshipPhraseCustom?: string;
+  /** Customizable text between the district and training centre in the completion paragraph */
+  completionPhrase?: string;
 }
 
 export interface UserApplicationData {

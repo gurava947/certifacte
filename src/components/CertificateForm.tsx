@@ -967,6 +967,19 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
               <p className="text-[11px] text-slate-500 mt-2">
                 Certificate, PDF & print use the short form (S/o., D/o., W/o., H/o.) before the parent/spouse name below.
               </p>
+              <div className="mt-3">
+                <label htmlFor="form-completion-phrase" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Completion phrase (before training centre)
+                </label>
+                <input
+                  id="form-completion-phrase"
+                  type="text"
+                  value={formData.defaultData.completionPhrase ?? 'has completed the demonstration training programme at'}
+                  onChange={(e) => handleDefaultDataChange('completionPhrase', e.target.value)}
+                  placeholder="has completed the demonstration training programme at"
+                  className="gov-input w-full text-sm"
+                />
+              </div>
             </div>
 
             <div>

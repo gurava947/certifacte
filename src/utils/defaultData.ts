@@ -30,7 +30,8 @@ export const initialDefaultData: DefaultData = {
   barcodeBlockLabel: 'Application No',
   approverCommentsHeading: 'Approver comments',
   kinshipPhraseKey: 'son_of',
-  kinshipPhraseCustom: ''
+  kinshipPhraseCustom: '',
+  completionPhrase: 'has completed the demonstration training programme at'
 };
 
 export const initialUserApplicationData: UserApplicationData = {

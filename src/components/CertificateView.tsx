@@ -5,7 +5,7 @@ import { defaultBorder, initialDefaultData, initialImages, initialSignatureData,
 import { CURATED_FONTS, EDITABLE_ELEMENTS } from '../utils/layoutConstants';
 import { barcodePayloadFromApplication, generateBarcodeDataUrl } from '../utils/barcodeGenerator';
 import { borderVarsFromSettings } from '../utils/borderPresets';
-import { resolveKinshipPhrase } from '../utils/kinshipPhrase';
+import { resolveCompletionPhrase, resolveKinshipPhrase } from '../utils/kinshipPhrase';
 
 function displayFieldValue(raw?: string): string {
   return (raw || '').replace(/^\s*:?\s*/, '').trim();
@@ -112,7 +112,7 @@ function renderApprovalCommentText(data?: ApprovalComment, defaultData?: Default
     addHighlighted(data.approvalCommnetMandal, 'mandal'),
     ', ',
     addHighlighted(data.approvalCommnetDistic, 'district'),
-    ', has completed the demonstration training programme at ',
+    `, ${resolveCompletionPhrase(defaultData)} `,
     addHighlighted(data.approvalCommnetPoliceStation, 'centre'),
     ' as on ',
     addHighlighted(data.approvalCommnetDate, 'date'),
