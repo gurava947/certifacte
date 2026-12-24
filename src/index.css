@@ -810,7 +810,10 @@ body {
     position: absolute;
     left: 0px;
     top: -5px;
+    width: 110px;
     height: 45px;
+    max-width: 100%;
+    object-fit: contain;
 }
 
 .applicationNumber {
