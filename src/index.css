@@ -807,9 +807,9 @@ body {
 }
 
 .esd-logo {
-    position: absolute;
-    left: 0px;
-    top: -5px;
+    position: relative;
+    left: auto;
+    top: auto;
     width: 110px;
     height: 45px;
     max-width: 100%;
@@ -1513,8 +1513,33 @@ div#root:nth-of-type(1) > div#app-root:nth-of-type(1) > main:nth-of-type(1) > di
   .certificate:not(.certificate--export) .sample-mark:not(.sample-mark--output) { display: none !important; }
 }
 
-/* .logos-conatiner-symboles sets position: relative and was lifting the footer off the bottom edge. */
-.certificate .logos-conatiner-symboles.esd-posstion { position: absolute; }
+/* Keep the footer anchored while giving the ESD logo a stable preview layout slot. */
+.certificate .logos-conatiner-symboles.esd-posstion {
+    position: absolute;
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) 160px minmax(110px, 1fr);
+    grid-template-rows: 45px auto;
+    row-gap: 6px;
+    align-items: center;
+}
+.certificate .logos-conatiner-symboles.esd-posstion > .esd-logo {
+    margin: 0;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    z-index: 1;
+}
+.certificate .logos-conatiner-symboles.esd-posstion > img:not(.esd-logo) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+}
+.certificate .logos-conatiner-symboles.esd-posstion > .note-background {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    margin-top: 0;
+}
 
 /* Spread the body down the A4 page so no large blank is left above the footer. */
 .certificate #main-conatiner { gap: 46px; }
