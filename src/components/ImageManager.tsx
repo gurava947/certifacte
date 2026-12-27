@@ -1,8 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { CertificateImages, CertificateRecord } from '../types';
 import { toFrameImage } from '../utils/frameImage';
 import { DEMO_LOGO, initialImages, logoSrc } from '../utils/defaultData';
 import { Image as ImageIcon, Upload, RotateCcw, Link as LinkIcon, Check, Eye } from 'lucide-react';
+import { fileToDataUrl, getImageUploadError, removeImageBackground } from '../utils/imageUploads';
 
 interface ImageManagerProps {
   currentRecord: CertificateRecord;
@@ -36,35 +37,73 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
   onSaveRecord
 }) => {
   const images = currentRecord.images || initialImages;
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+  const [uploadStates, setUploadStates] = useState<Record<string, { message: string; error?: boolean; busy?: boolean }>>({});
+  const uploadIds = useRef<Record<string, number>>({});
 
   const handleImageChange = (key: keyof CertificateImages, value: string) => {
     const updatedImages = {
-      ...images,
+      ...imagesRef.current,
       [key]: value
     };
+    imagesRef.current = updatedImages;
     onUpdateImages(updatedImages);
   };
 
-  const handleFileUpload = (key: keyof CertificateImages, file: File) => {
+  const handleFileUpload = async (key: keyof CertificateImages, file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        if (key === 'borderImage') toFrameImage(result).then((frame) => handleImageChange(key, frame));
-        else handleImageChange(key, result);
+    const uploadId = (uploadIds.current[key] || 0) + 1;
+    uploadIds.current[key] = uploadId;
+    const validationError = getImageUploadError(file);
+    if (validationError) {
+      setUploadStates((previous) => ({ ...previous, [key]: { message: validationError, error: true, busy: false } }));
+      return;
+    }
+
+    const updateUploadState = (state: { message: string; error?: boolean; busy?: boolean }) => {
+      if (uploadIds.current[key] === uploadId) {
+        setUploadStates((previous) => ({ ...previous, [key]: state }));
       }
     };
-    reader.readAsDataURL(file);
+    updateUploadState({ message: key === 'borderImage' ? 'Preparing border image…' : 'Loading AI model, first time takes longer', busy: true });
+    try {
+      const source = key === 'borderImage'
+        ? await fileToDataUrl(file)
+        : await removeImageBackground(file, (current, total) => {
+            if (total > 0) updateUploadState({ message: `Removing background… ${Math.round((current / total) * 100)}%`, busy: true });
+          });
+      if (uploadIds.current[key] !== uploadId) return;
+      const processed = key === 'borderImage' ? await toFrameImage(source) : source;
+      if (uploadIds.current[key] !== uploadId) return;
+      handleImageChange(key, processed);
+      updateUploadState({
+        message: key === 'borderImage' ? 'Border image prepared. Save changes to keep it.' : 'Background removed. Save changes to keep it.',
+        busy: false
+      });
+    } catch (error) {
+      updateUploadState({
+        message: error instanceof Error ? `Image processing failed: ${error.message}` : 'Image processing failed. Please try another image.',
+        error: true,
+        busy: false
+      });
+    }
   };
 
   const handleResetSingle = (key: keyof CertificateImages) => {
+    uploadIds.current[key] = (uploadIds.current[key] || 0) + 1;
     handleImageChange(key, initialImages[key]);
+    setUploadStates((previous) => ({ ...previous, [key]: { message: 'Restored default image.' } }));
   };
 
   const handleResetAll = () => {
+    for (const key of Object.keys(uploadIds.current)) {
+      uploadIds.current[key] += 1;
+    }
+    imagesRef.current = { ...initialImages };
     onUpdateImages({ ...initialImages });
+    setUploadStates({});
   };
 
   return (
@@ -136,6 +175,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                     src={currentSrc}
                     alt={item.label}
                     className="max-h-full max-w-full object-contain filter drop-shadow-sm transition group-hover:scale-105"
+                    style={{ backgroundImage: 'linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%)', backgroundSize: '12px 12px', backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0' }}
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = item.fallback;
                     }}
@@ -144,6 +184,7 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRefs.current[item.key]?.click()}
+                      disabled={uploadStates[item.key]?.busy}
                       className="px-2.5 py-1 text-xs font-semibold bg-white text-slate-900 rounded shadow cursor-pointer flex items-center gap-1 hover:bg-slate-100"
                     >
                       <Upload className="w-3 h-3" />
@@ -188,11 +229,16 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                       ref={(el) => {
                         fileInputRefs.current[item.key] = el;
                       }}
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) handleFileUpload(item.key, file);
+                        const input = e.currentTarget;
+                        if (file) {
+                          void handleFileUpload(item.key, file).finally(() => {
+                            input.value = '';
+                          });
+                        }
                       }}
                     />
 
@@ -202,11 +248,17 @@ export const ImageManager: React.FC<ImageManagerProps> = ({
                       onClick={() => fileInputRefs.current[item.key]?.click()}
                       className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer flex-shrink-0"
                       title="Upload local image file"
+                      disabled={uploadStates[item.key]?.busy}
                     >
                       <Upload className="w-3.5 h-3.5 text-slate-600" />
                       <span>Upload</span>
                     </button>
                   </div>
+                  {uploadStates[item.key] && (
+                    <p role={uploadStates[item.key].error ? 'alert' : 'status'} className={`text-xs ${uploadStates[item.key].error ? 'text-red-700' : 'text-slate-600'}`}>
+                      {uploadStates[item.key].message}
+                    </p>
+                  )}
                 </div>
               </div>
 

@@ -52,7 +52,8 @@ Everything in the app revolves around one object: **`CertificateRecord`**. It bu
 - [`src/utils/layoutConstants.ts`](/src/utils/layoutConstants.ts) — `CURATED_FONTS` (numbered font list shown in the Layout Editor), `EDITABLE_ELEMENTS` (registry of every draggable/typographic element id + its default), `CANVAS_PRESETS`, `getDefaultLayoutConfig()`.
 - [`src/components/LayoutEditor.tsx`](/src/components/LayoutEditor.tsx) — the visual drag/position/typography editor over `ElementLayout` entries, with its own undo/redo history stack (`history`/`historyIndex`), zoom, and a Canvas tab for page size presets.
 - [`src/components/ThemeManager.tsx`](/src/components/ThemeManager.tsx) + [`src/utils/borderPresets.ts`](/src/utils/borderPresets.ts) — `BORDER_PRESETS` (named government-style border presets with CSS gradient "band stops"), inner-frame settings, theme backgrounds. To add a new border/theme preset, add an entry to `BORDER_PRESETS` (or the theme id list in `types.ts` + `ThemeManager`'s name-mapping) — `CertificateView` reads `border.presetId`/`theme.id` to render it.
-- [`src/components/ImageManager.tsx`](/src/components/ImageManager.tsx) — per-slot logo/badge/signature/border image upload or URL, using [`src/utils/frameImage.ts`](/src/utils/frameImage.ts) to turn an uploaded border photo into a transparent-center frame (whites → transparent, center band cleared).
+- [`src/components/ImageManager.tsx`](/src/components/ImageManager.tsx) — per-slot logo/badge/signature/border image upload or URL. Supported logo uploads are background-removed in the browser with `@imgly/background-removal`; border uploads keep using [`src/utils/frameImage.ts`](/src/utils/frameImage.ts) to create a transparent-center frame.
+- [`src/utils/imageUploads.ts`](/src/utils/imageUploads.ts) — shared file validation and browser-only image processing. Certificate logo uploads use the AI remover; the Certificate Form signature uploader uses an adaptive brightness/contrast cleanup that preserves ink, with strength and ink-color controls. Aadhaar OCR and other upload flows are unchanged.
 - [`src/utils/barcodeGenerator.ts`](/src/utils/barcodeGenerator.ts) — CODE128 barcode PNG generation from the application number (used unless `useManualBarcodeImage` is set).
 
 ### Print / PDF export ([`src/utils/pdfExport.tsx`](/src/utils/pdfExport.tsx))
@@ -113,6 +114,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+The first logo background removal downloads the AI model assets on demand; subsequent use is faster. Images are processed in the browser and are not sent to the model service.
 
 ## Configure the real backend and login
 

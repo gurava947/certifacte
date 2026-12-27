@@ -41,6 +41,7 @@ import {
   Check,
   CloudOff
 } from 'lucide-react';
+import { cleanSignaturePhoto, fileToDataUrl, getImageUploadError, SignatureInkColor } from '../utils/imageUploads';
 
 interface CertificateFormProps {
   currentRecord: CertificateRecord | null;
@@ -72,9 +73,14 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
   const [recoveredDraft, setRecoveredDraft] = useState<CertificateRecord | null>(null);
   const [showDraftBanner, setShowDraftBanner] = useState<boolean>(false);
   const [secondsUntilNextSave, setSecondsUntilNextSave] = useState<number>(30);
+  const [signaturePhotoSource, setSignaturePhotoSource] = useState<string | null>(null);
+  const [signatureCleanupStrength, setSignatureCleanupStrength] = useState(65);
+  const [signatureInkColor, setSignatureInkColor] = useState<SignatureInkColor>('original');
+  const [signatureUploadStatus, setSignatureUploadStatus] = useState<{ message: string; error?: boolean } | null>(null);
 
   const sigFileRef = useRef<HTMLInputElement>(null);
   const barcodeFileRef = useRef<HTMLInputElement>(null);
+  const signatureProcessingId = useRef(0);
   /** The record as it last came in, and as it last went out: only real edits are passed on. */
   const receivedRef = useRef<CertificateRecord>(formData);
   const sentRef = useRef<CertificateRecord | null>(null);
@@ -281,16 +287,32 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
     }));
   };
 
-  const handleSignatureUpload = (file: File) => {
+  const handleSignatureUpload = async (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        handleSignatureDataChange('signatureImage', result);
-      }
-    };
-    reader.readAsDataURL(file);
+    signatureProcessingId.current += 1;
+    const validationError = getImageUploadError(file);
+    if (validationError) {
+      setSignaturePhotoSource(null);
+      setSignatureUploadStatus({ message: validationError, error: true });
+      return;
+    }
+    try {
+      setSignatureUploadStatus({ message: 'Preparing signature photo…' });
+      setSignaturePhotoSource(await fileToDataUrl(file));
+    } catch (error) {
+      setSignaturePhotoSource(null);
+      setSignatureUploadStatus({
+        message: error instanceof Error ? `Signature image could not be read: ${error.message}` : 'Signature image could not be read.',
+        error: true
+      });
+    }
+  };
+
+  const handleSignatureUrlChange = (value: string) => {
+    signatureProcessingId.current += 1;
+    setSignaturePhotoSource(null);
+    setSignatureUploadStatus(null);
+    handleSignatureDataChange('signatureImage', value);
   };
 
   const handleBarcodeUpload = (file: File) => {
@@ -304,6 +326,28 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
     };
     reader.readAsDataURL(file);
   };
+
+  useEffect(() => {
+    if (!signaturePhotoSource) return;
+    const processingId = ++signatureProcessingId.current;
+    setSignatureUploadStatus({ message: 'Removing paper background while preserving ink…' });
+    cleanSignaturePhoto(signaturePhotoSource, signatureCleanupStrength, signatureInkColor)
+      .then((result) => {
+        if (signatureProcessingId.current !== processingId) return;
+        handleSignatureDataChange('signatureImage', result);
+        setSignatureUploadStatus({ message: 'Signature cleaned. The paper background is transparent.' });
+      })
+      .catch((error: unknown) => {
+        if (signatureProcessingId.current !== processingId) return;
+        setSignatureUploadStatus({
+          message: error instanceof Error ? `Signature processing failed: ${error.message}` : 'Signature processing failed. Please try another image.',
+          error: true
+        });
+      });
+    return () => {
+      if (signatureProcessingId.current === processingId) signatureProcessingId.current += 1;
+    };
+  }, [signaturePhotoSource, signatureCleanupStrength, signatureInkColor]);
 
   // Restore Recovered Draft
   const handleRestoreDraft = () => {
@@ -1140,7 +1184,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                 Signature Image (URL or Upload)
               </label>
               <div className="flex items-center gap-3">
-                <div className="w-20 h-10 bg-slate-50 border border-slate-200 rounded p-1 flex items-center justify-center flex-shrink-0">
+                <div
+                  className="w-20 h-10 border border-slate-200 rounded p-1 flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundImage: 'linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%)', backgroundSize: '12px 12px', backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0' }}
+                >
                   <img
                     src={signature.signatureImage}
                     alt="Signature Preview"
@@ -1151,18 +1198,23 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   id="form-sig-image"
                   type="text"
                   value={signature.signatureImage}
-                  onChange={(e) => handleSignatureDataChange('signatureImage', e.target.value)}
+                  onChange={(e) => handleSignatureUrlChange(e.target.value)}
                   placeholder="https://res.cloudinary.com/... or data:image/..."
                   className="gov-input flex-1 text-xs font-mono text-slate-700"
                 />
                 <input
                   type="file"
                   ref={sigFileRef}
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) handleSignatureUpload(file);
+                    const input = e.currentTarget;
+                    if (file) {
+                      void handleSignatureUpload(file).finally(() => {
+                        input.value = '';
+                      });
+                    }
                   }}
                 />
                 <button
@@ -1174,6 +1226,40 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
                   Upload
                 </button>
               </div>
+              {signaturePhotoSource && (
+                <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+                  <label className="block text-xs font-semibold text-slate-700" htmlFor="signature-cleanup-strength">
+                    Cleanup strength: {signatureCleanupStrength}%
+                    <input
+                      id="signature-cleanup-strength"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={signatureCleanupStrength}
+                      onChange={(e) => setSignatureCleanupStrength(Number(e.target.value))}
+                      className="mt-2 w-full accent-blue-700"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-700" htmlFor="signature-ink-color">
+                    Ink color
+                    <select
+                      id="signature-ink-color"
+                      value={signatureInkColor}
+                      onChange={(e) => setSignatureInkColor(e.target.value as SignatureInkColor)}
+                      className="gov-input mt-1 block w-full"
+                    >
+                      <option value="original">Keep original</option>
+                      <option value="black">Black</option>
+                      <option value="blue">Blue</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+              {signatureUploadStatus && (
+                <p role={signatureUploadStatus.error ? 'alert' : 'status'} className={`mt-2 text-xs ${signatureUploadStatus.error ? 'text-red-700' : 'text-slate-600'}`}>
+                  {signatureUploadStatus.message}
+                </p>
+              )}
             </div>
           </div>
         </div>
