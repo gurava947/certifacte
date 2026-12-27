@@ -1,4 +1,13 @@
-# Certificate Management System — Demo Prototype
+# Certificate Management System - Prototype
+
+An editor for creating certificates, publishing them and checking them with a QR code.
+
+**[Open the live app](https://certifacte-chi.vercel.app/)** | [More projects by Guravaiah Kukka](https://guravaportfolio.vercel.app/)
+
+- An editor that creates certificates, publishes them and lets anyone look one up with a QR code.
+- Records in PostgreSQL behind Row-Level Security, with a log of each publish and revoke.
+
+**Built with:** React.js, TypeScript, Supabase, PostgreSQL, Tailwind CSS
 
 This project is an independent React/Vite certificate editor prototype. It is **not affiliated with, operated by, or endorsed by the Government of Andhra Pradesh or Andhra Pradesh Police**. It does not issue digitally signed certificates and it does not provide official verification.
 
